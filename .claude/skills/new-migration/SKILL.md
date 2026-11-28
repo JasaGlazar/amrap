@@ -28,8 +28,12 @@ Conventions inside the file (see the existing migrations):
 - Grants: new functions are executable by nobody (default privileges). Every user-facing RPC
   needs `grant execute on function public.<fn>(<arg types>) to authenticated, service_role;`
   (also `revoke ... from public, anon` for intent). Cron-only functions get no grant to
-  `authenticated`/`anon`. New tables get RLS enabled plus policies; the table grants baseline
-  comes from default privileges.
+  `authenticated`/`anon`. New tables get RLS enabled plus policies and explicit grants in the
+  same migration: `grant select[, insert, update, delete] on public.<table> to authenticated;`
+  as the policies need, and `grant select, insert, update, delete on public.<table> to
+  service_role;`. The hosted project gives new tables, views and sequences to no API role by
+  default, and `api.auto_expose_new_tables = false` makes the local stack do the same, so a
+  missing grant fails as `42501 permission denied`.
 
 ## 2. Write the failing test first
 
@@ -54,6 +58,8 @@ supabase db lint      # must report no schema errors
 ```
 
 Iterate on the migration until green. Every new error token gets at least one test.
+For a new table, add a pgTAP privilege assertion (`table_privs_are`, as
+`supabase/tests/038_registration.sql` does).
 
 ## 4. Docs and diagram, same commit
 
