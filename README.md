@@ -13,7 +13,7 @@ The design is in [PLAN.md](PLAN.md); the domain vocabulary is in [CONTEXT.md](CO
 | Path | Contents |
 |---|---|
 | `supabase/` | migrations, seeds, pgTAP tests, edge functions |
-| `app/` | Vite + React + TypeScript PWA; `app/deploy/` holds its Cloudflare Workers deploy config |
+| `app/` | Vite + React + TypeScript PWA; `app/wrangler.jsonc` is its Cloudflare Workers deploy config |
 | `docs/` | harness conventions, runbook, ADRs, architecture diagrams, component docs |
 | `.claude/agents/`, `.claude/skills/` | project reviewer agent and skills |
 | `scripts/` | repo scripts (`check-docs.sh`: migrations and functions must be documented; `test-functions.sh`: edge function checks) |
@@ -72,5 +72,6 @@ The local seed (`supabase/seeds/dev.sql`) signs in as `trainer@amrap.local` or
 
 ## Operations
 
-Unpausing the free-tier project, bootstrapping the trainer, deploying migrations and
-deploying the app to Cloudflare Workers are in [docs/runbook.md](docs/runbook.md).
+A merge to `main` deploys the migrations and the app. Unpausing the free-tier project,
+bootstrapping the trainer, checking a release and the manual fallbacks are in
+[docs/runbook.md](docs/runbook.md).

@@ -23,7 +23,7 @@ screens are in [screens.md](screens.md), sign-in and role gating in [auth.md](au
 | `src/test/` | `fakeSupabase.ts`, `fakePush.ts` (a fake `PushPlatform`), `fakeInstall.ts` (a fake `InstallPlatform`, a prompt event, in-memory storage) and the Vitest setup (`setup.ts`: jest-dom matchers; after each test it unmounts, clears `localStorage` and removes `data-theme` from `<html>`). |
 | `src/styles.css` | Plain CSS for the whole app: the two `@font-face` rules ([Font](#font)), the colour tokens and both themes, then the components. |
 | `public/` | The gym logo, the wordmark and the icons cut from it ([Brand assets](#brand-assets)). The SPA fallback is a Worker setting, not a file. |
-| `deploy/` | The Cloudflare deploy package, apart from the app's own: `cloudflare.config.ts` (Worker `amrap`, the SPA setting), `wrangler.config.ts` (assets from `../dist`) and `package.json` pinning `cf` and `wrangler`. No Vite config here, so `cf deploy` uploads the app's build as it is ([runbook.md](runbook.md#cloudflare-workers-deploy)). |
+| `wrangler.jsonc` | The only Cloudflare deploy configuration: Worker `amrap`, assets from `./dist`, the SPA setting. A merge to `main` builds and deploys it ([runbook.md](runbook.md#cloudflare-workers-deploy)). |
 
 `start.tsx` takes `RouterProvider` from `react-router`, not `react-router/dom`, so the app and
 the tests render the same component (the `/dom` variant only adds `flushSync` for transitions).

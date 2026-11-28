@@ -883,6 +883,6 @@ How the guards and the auth state work is in [auth.md](auth.md).
   ([notifications.md](notifications.md#service-worker)). `display: standalone`, manifest
   language `sl`, icons 192 and 512 px (the framed wordmark on black), the font precached so
   the app looks the same offline. The [install card](#install-card) guides installing it.
-  The Worker answers a path with no file with `index.html` (`notFoundHandling:
+  The Worker answers a path with no file with `index.html` (`not_found_handling:
   "single-page-application"`), so deep links work on the first visit too
   ([runbook.md](runbook.md#cloudflare-workers-deploy)).
