@@ -4,7 +4,7 @@
 -- registration_settings is readable by the trainer only.
 begin;
 
-select plan(45);
+select plan(46);
 
 -- Fixtures ---------------------------------------------------------------------------------
 
@@ -62,6 +62,9 @@ select table_privs_are('public', 'registration_settings', 'anon', array[]::text[
   'registration_settings grants nothing to anon');
 select table_privs_are('public', 'registration_settings', 'authenticated', array['SELECT'],
   'registration_settings grants authenticated only select');
+select ok(has_table_privilege('service_role', 'public.registration_settings', 'SELECT')
+          and has_table_privilege('service_role', 'public.registration_settings', 'UPDATE'),
+  'service_role can read and update registration_settings');
 
 -- Signed out -------------------------------------------------------------------------------
 

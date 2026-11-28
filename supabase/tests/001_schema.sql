@@ -2,7 +2,7 @@
 -- the one-charge-per-appointment index and the customer_balances view.
 begin;
 
-select plan(84);
+select plan(86);
 
 -- Tables, view and enums --------------------------------------------------------------------
 
@@ -105,15 +105,17 @@ select col_is_unique('public', 'push_subscriptions', 'endpoint', 'push_subscript
 select fk_ok('public', 'push_subscriptions', 'user_id', 'auth', 'users', 'id',
   'push_subscriptions.user_id references auth.users');
 
--- Default privileges: tables created by later migrations (as postgres) grant anon nothing and
--- authenticated only row-level DML; new functions are executable by neither.
+-- Default privileges: with api.auto_expose_new_tables = false (as on the hosted project), a
+-- table created by a later migration grants the API roles nothing until a migration grants it.
 create table public.default_privileges_probe (id int);
 create function public.default_privileges_probe_fn() returns int language sql as 'select 1';
 select table_privs_are('public', 'default_privileges_probe', 'anon', array[]::text[],
   'a new public table grants nothing to anon');
-select table_privs_are('public', 'default_privileges_probe', 'authenticated',
-  array['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
-  'a new public table grants authenticated only select/insert/update/delete');
+select table_privs_are('public', 'default_privileges_probe', 'authenticated', array[]::text[],
+  'a new public table grants nothing to authenticated until granted');
+select ok(
+  not has_table_privilege('service_role', 'public.default_privileges_probe', 'SELECT, INSERT, UPDATE, DELETE'),
+  'a new public table grants no row access to service_role until granted');
 select ok(
   not has_table_privilege('authenticated', 'public.default_privileges_probe', 'MAINTAIN')
   and not has_table_privilege('anon', 'public.default_privileges_probe', 'MAINTAIN'),
@@ -124,6 +126,19 @@ select ok(not has_function_privilege('authenticated', 'public.default_privileges
   'a new public function is not executable by authenticated until granted');
 drop function public.default_privileges_probe_fn();
 drop table public.default_privileges_probe;
+
+select is_empty(
+  $$select c.relname from pg_class c
+    where c.relnamespace = 'public'::regnamespace
+      and case c.relkind
+        when 'r' then not (has_table_privilege('service_role', c.oid, 'SELECT')
+                           and has_table_privilege('service_role', c.oid, 'INSERT')
+                           and has_table_privilege('service_role', c.oid, 'UPDATE')
+                           and has_table_privilege('service_role', c.oid, 'DELETE'))
+        when 'v' then not has_table_privilege('service_role', c.oid, 'SELECT')
+        else false
+      end$$,
+  'service_role can select, insert, update and delete every public table and select every view');
 
 -- Helpers and the balance view -------------------------------------------------------------
 
