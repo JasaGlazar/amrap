@@ -46,6 +46,7 @@ This refines ADR 0012. The Worker, its Free plan and the SPA setting stay.
   app against the old database until someone fixes it or rolls back the Worker.
 - The build variables live in the Cloudflare dashboard, not in the repository. Changing one
   needs a new build.
-- The `release-checklist` skill still describes the manual `cf` deploy and needs an update.
+- The `release-checklist` skill is now a list of checks to run after a merge, with the manual
+  commands as fallbacks.
 - Wrangler and its `workerd` binary are now dev dependencies of the app; `allowScripts` keeps
   the `workerd` install script off, as `app/deploy/` did.
