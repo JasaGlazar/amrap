@@ -19,7 +19,7 @@ of it changes).
 | [0009](0009-web-push-design.md) | Web push through a notification log, pg_net and one edge function | Accepted |
 | [0010](0010-visual-identity-and-themes.md) | Visual identity and themes | Accepted |
 | [0011](0011-responsive-navigation-and-on-demand-forms.md) | Responsive navigation and on-demand forms | Accepted |
-| [0012](0012-cloudflare-workers-static-assets.md) | Cloudflare Workers static assets instead of Cloudflare Pages | Accepted |
+| [0012](0012-cloudflare-workers-static-assets.md) | Cloudflare Workers static assets instead of Cloudflare Pages | Superseded in part by 0022 |
 | [0013](0013-data-retention.md) | Data retention | Accepted |
 | [0014](0014-wide-week-views.md) | Wide week views | Superseded in part by 0017 |
 | [0015](0015-trainer-cancel-notifies-customer.md) | A trainer cancel notifies the customer, with an optional reason | Accepted |
@@ -29,6 +29,7 @@ of it changes).
 | [0019](0019-customers-see-the-calendar-read-only.md) | Customers see the calendar read-only | Accepted |
 | [0020](0020-playwright-browser-tests.md) | Playwright browser tests against the built app and the local stack | Accepted |
 | [0021](0021-customers-register-with-a-gym-code.md) | Customers register themselves with a gym code | Accepted |
+| [0022](0022-merge-to-main-deploys.md) | A merge to main deploys the app and the database | Accepted |
 
 ## Template
 

@@ -188,27 +188,49 @@ opens its page, which shows the load error with the back link.
 
 ## Deploy migrations after merge
 
-Migrations reach the remote project only after the PR is merged. Never from a feature branch.
-The whole post-merge release (these steps, the function deploy, the Workers deploy, a smoke test
-and the release record) is the `release-checklist` skill
-(`.claude/skills/release-checklist/SKILL.md`).
+A merge to `main` is the release ([ADR 0022](adr/0022-merge-to-main-deploys.md)). Two
+integrations start on their own, with no set order between them:
 
-1. `git checkout main && git pull`
-2. `supabase link --project-ref etzkbwqgjuipihypokjp` (once per machine)
-3. `supabase db push`
-4. Verify in the dashboard that the migration is listed and the app still works.
-5. If `supabase/functions/` changed in the merge, redeploy the function:
-   `supabase functions deploy send-push --no-verify-jwt --project-ref etzkbwqgjuipihypokjp`
-   (first time: see [Turn on push notifications](#turn-on-push-notifications)).
-6. After the push migration (`20261023214654_notifications_and_reminders.sql`), check in the
+- The Supabase GitHub integration applies the new files in `supabase/migrations/` to the
+  hosted project and deploys the `send-push` function (`supabase/config.toml` turns off JWT
+  verification for it).
+- Cloudflare Workers Builds builds and deploys the app
+  ([Cloudflare Workers deploy](#cloudflare-workers-deploy)).
+
+Migrations reach the hosted project only from `main`. Never apply them from a feature branch.
+The checks after a release (a smoke test and the release record) are the `release-checklist`
+skill (`.claude/skills/release-checklist/SKILL.md`).
+
+A build calls the RPCs of its own `main`. If the app goes live before the migrations, the
+screens that use new RPCs fail until the Supabase integration finishes. If the Supabase run
+fails, fix it at once (the manual steps below) or roll back the Worker
+([Roll back](#roll-back)).
+
+After every merge:
+
+1. Check in the dashboard that the merge's migrations are listed and the app still works.
+2. After the push migration (`20261023214654_notifications_and_reminders.sql`), check in the
    SQL editor that pg_net is enabled in `extensions` and the reminder job is scheduled:
    `select extnamespace::regnamespace from pg_extension where extname = 'pg_net';` and
    `select jobname, schedule from cron.job;`. Until the push Vault rows are set the job runs
    and does nothing ([notifications.md](notifications.md#configuration)).
-7. After the retention migration (`20261024193349_data_retention.sql`), run `select
+3. After the retention migration (`20261024193349_data_retention.sql`), run `select
    public.prune_cron_history();` once in the SQL editor: it returns the number of cron runs it
    deleted (an integer). A `42501` means `postgres` may not delete from `cron.job_run_details`
    there, and the daily job would fail the same way ([jobs.md](jobs.md#prune_cron_history-daily)).
+
+### Fallback: apply migrations by hand
+
+Only when the Supabase integration failed or is off. From an up-to-date `main`:
+
+1. `git checkout main && git pull`
+2. `supabase link --project-ref etzkbwqgjuipihypokjp` (once per machine)
+3. `supabase db push`
+4. If `supabase/functions/` changed in the merge, deploy the function:
+   `supabase functions deploy send-push --no-verify-jwt --project-ref etzkbwqgjuipihypokjp`
+   (first time: see [Turn on push notifications](#turn-on-push-notifications)).
+
+Then run the checks above.
 
 ## Turn customer booking on
 
@@ -311,9 +333,9 @@ select vault.create_secret('https://etzkbwqgjuipihypokjp.supabase.co/functions/v
 select vault.create_secret('<push secret>', 'amrap_push_secret');
 ```
 
-5. **Set the app's public key:** `VITE_VAPID_PUBLIC_KEY=<public key>` in
-   `app/.env.production.local`, then build and deploy again (see
-   [Cloudflare Workers deploy](#cloudflare-workers-deploy)).
+5. **Set the app's public key:** set the build variable `VITE_VAPID_PUBLIC_KEY=<public key>`
+   in the Cloudflare dashboard, then retry the latest build (see
+   [Build environment](#build-environment)).
 6. **Check:** on a phone signed in as a test customer, enable notifications; then the trainer
    tops that customer up by 1 and adjusts it back by -1 (each sends the customer a
    notification). In the SQL editor:
@@ -334,17 +356,28 @@ To switch push off, delete the two Vault rows.
 ## Cloudflare Workers deploy
 
 The app is an assets-only Worker named `amrap` on the Workers Free plan, served at
-`https://amrap.<account subdomain>.workers.dev` ([ADR 0012](adr/0012-cloudflare-workers-static-assets.md)).
-There is no Worker script and no binding: Cloudflare serves the files of `app/dist` and
-answers any other path with `index.html` (`notFoundHandling: "single-page-application"`), so
-deep links such as `/invite/<token>` load the app. The deploy configuration is
-`app/deploy/`: `cloudflare.config.ts` (name, compatibility date, workers.dev, the SPA
-setting), `wrangler.config.ts` (assets from `../dist`) and a `package.json` pinning `cf` and
-`wrangler`. `cf` reads these files, not a `wrangler.jsonc`; both are beta interfaces.
+`https://amrap.<account subdomain>.workers.dev` ([ADR 0012](adr/0012-cloudflare-workers-static-assets.md),
+[ADR 0022](adr/0022-merge-to-main-deploys.md)). There is no Worker script and no binding:
+Cloudflare serves the files of `app/dist` and answers any other path with `index.html`
+(`not_found_handling: "single-page-application"`), so deep links such as `/invite/<token>`
+load the app. The only deploy configuration is `app/wrangler.jsonc` (name, compatibility date,
+workers.dev, assets from `./dist`, the SPA setting). `app/package.json` pins `wrangler`, so
+every `npx wrangler` in `app/` uses the locked version.
 
-Never run `cf dev`, `cf build` or `cf deploy` in `app/` itself: there `cf` finds the Vite
-config, runs `vite build` and expects the Cloudflare Vite plugin, and its automatic setup may
-rewrite `package.json`, `vite.config.ts` and `.gitignore`. Run them only in `app/deploy/`.
+A merge to `main` deploys the app. Cloudflare Workers Builds (the Git integration, set up in
+the dashboard under the Worker's build settings) runs with:
+
+| Setting | Value |
+|---|---|
+| Root directory | `/app` |
+| Build command | `npm ci && npm run build` |
+| Deploy command | `npx wrangler deploy` |
+| Build variables | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_VAPID_PUBLIC_KEY` (below) |
+
+Wrangler reads `app/wrangler.jsonc` and uploads `app/dist` as a new Worker version, then
+deploys it to all traffic. Without that file it would upload the source folder of `app/`
+instead (this happened before ADR 0022). Each build and its log are in the dashboard under
+the Worker's deployments.
 
 ### Build environment
 
@@ -354,13 +387,70 @@ rewrite `package.json`, `vite.config.ts` and `.gitignore`. Run them only in `app
 | `VITE_SUPABASE_ANON_KEY` | the hosted project's anon key |
 | `VITE_VAPID_PUBLIC_KEY` | the public push key; empty until push is on ([Turn on push notifications](#turn-on-push-notifications)) |
 
-All three are public by design (access is controlled by RLS). They live in
+All three are public by design (access is controlled by RLS). Set them as build variables in
+the Cloudflare dashboard, under the Worker's build settings. They are not runtime variables:
+the Worker has no script to read them. Vite inlines the values at build time, so changing one
+needs a new build: retry the latest build in the dashboard or merge again. Without the URL or
+the anon key the build still succeeds, but the app shows a start-up error page naming the
+missing variable (and logs it) instead of a blank page.
+
+Never put the service_role or secret key, the VAPID private key or a Cloudflare token in a
+`VITE_*` variable, in `app/.env.production.local` or anywhere in Cloudflare.
+
+### Check what is live
+
+After each merge, once the build in the dashboard has finished, from any terminal:
+
+```sh
+url=https://amrap.<account subdomain>.workers.dev
+curl -s "$url/" | grep -o 'src="[^"]*"'          # /assets/….js, never /src/main.tsx
+curl -sI "$url/sw.js" | head -1                   # 200
+curl -sI "$url/login" | head -1                   # 200: the app shell, not a 404
+curl -sI "$url/sw.js" | grep -i cache-control     # public, max-age=0, must-revalidate
+curl -sI "$url/manifest.webmanifest" | head -1    # 200
+curl -sI "$url/icon-192.png" | head -1            # 200
+```
+
+If the first line shows `/src/main.tsx`, Cloudflare published the source folder, not the
+build: check the build settings above and that `app/wrangler.jsonc` is on `main`. If `/sw.js`
+or `/login` returns 404, the same is likely.
+
+Then open the URL at 360 px: the sign-in page loads (no start-up error page), and a wrong
+password gets **Napačen e-poštni naslov ali geslo.** from the hosted Auth. The default headers
+(`max-age=0, must-revalidate` and an `ETag` on every file) mean `index.html` and `sw.js` are
+never served stale, so installed PWAs pick up the new service worker at their next update
+check; no `_headers` file is needed.
+
+### Roll back
+
+Every deploy is a Worker version; the files belong to the version, so a rollback restores the
+previous app exactly. In the dashboard: Workers & Pages, `amrap`, Deployments, the earlier
+version, Rollback. Or with Wrangler (after `npx wrangler login`, below): `npx wrangler
+rollback` in `app/` returns to the version before the latest. The next merge to `main` deploys
+again over a rollback. A rollback does not undo migrations; an older app against a newer
+database is fine as long as the migrations kept the old RPC signatures.
+
+### Check that usage stays on Free
+
+- Static asset requests are free and unlimited and never invoke a Worker, so the Free plan's
+  100,000 requests a day (Worker invocations) does not apply while there is no Worker script.
+  A Free account that goes over a limit gets errors (for example 429), never a bill.
+- A version holds at most 20,000 files of at most 25 MiB each on Free; the build has under 20
+  files, the largest a few hundred kB.
+- Workers Builds on Free has a monthly limit of build minutes; one build per merge stays far
+  below it.
+- Monthly, in the dashboard: Workers & Pages shows the account on the Free plan; `amrap`,
+  Metrics shows the requests. Never add a payment method, never upgrade to Workers Paid, and
+  never add R2, KV, D1, Durable Objects, Queues or another binding to the Worker.
+
+### Fallback: deploy by hand
+
+Only when Workers Builds failed or is off. The owner runs `npx wrangler login` once in `app/`
+(Wrangler keeps its own OAuth login). The build then needs the build variables in
 `app/.env.production.local`, which `.env.*` in `.gitignore` keeps out of git
 (`git check-ignore -v app/.env.production.local` names the rule). `vite build` runs in mode
 `production`, and that file wins over `app/.env.local`, so the local stack's values never
-reach a production build. Vite inlines the values at build time: changing one needs a new build
-and deploy. Without the URL or the anon key the app shows a start-up error page naming the
-missing variable (and logs it) instead of a blank page.
+reach a production build.
 
 Write the file without printing the key (the CLI lists the other keys too; only the anon key
 goes into the file). It needs `jq` and a Supabase CLI signed in with `supabase login`; like
@@ -380,136 +470,25 @@ fi
 unset key
 ```
 
-Never put the service_role or secret key, the VAPID private key or a Cloudflare token in this
-file or anywhere in Cloudflare.
+Once push is on, add the public push key to the file (`VITE_VAPID_PUBLIC_KEY=<public key>`),
+or the build ships without it.
 
-### Deploy
-
-From an up-to-date `main`, after the release's migrations are pushed (a build calls the RPCs of
-its own `main`; deploying it before `supabase db push` breaks the screens that use new ones):
-
-Build the app:
+Then build and deploy from an up-to-date `main`, after the release's migrations are applied:
 
 ```sh
 cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull --ff-only
 cd app && npm ci && npm run build
-grep -q etzkbwqgjuipihypokjp dist/assets/*.js \
-  || { echo "build is not for the hosted project: write app/.env.production.local first" >&2; false; }
-```
-
-Without `app/.env.production.local` the build silently takes `app/.env.local` and points at
-the local stack (`127.0.0.1`); the `grep` says so, and the deploy below refuses such a build.
-
-Deploy it:
-
-```sh
-cd "$(git rev-parse --show-toplevel)/app/deploy" && npm ci
-cf auth whoami                                  # the owner's account
-cf deploy --dry-run                             # builds Build Output, uploads nothing
-if grep -q etzkbwqgjuipihypokjp ../dist/assets/*.js; then
-  cf deploy --message "<stage> <merge commit>"
+npx wrangler deploy --dry-run                   # lists the files from ./dist, uploads nothing
+if grep -q etzkbwqgjuipihypokjp dist/assets/*.js; then
+  npx wrangler deploy
 else
   echo "not deployed: the build is not for the hosted project (app/.env.production.local)" >&2
 fi
 ```
 
-The global `cf` (Homebrew) hands off to the project-local `cf` that `app/deploy/package.json`
-pins, so after `npm ci` every `cf` command run in `app/deploy/` uses that version (`npx cf …`
-there is the same). `cf deploy` hands the build to the pinned Wrangler, which copies `app/dist` into
-`app/deploy/.cloudflare/output/` (gitignored), then uploads it as a new Worker version, deploys
-it to all traffic and prints the URL. `cf` uses its own OAuth login (`cf auth login`); it does
-not reuse a Wrangler login.
-
-The first deploy needs the account's workers.dev subdomain. If the account has none, `cf`
-cannot create it: register the free subdomain in the dashboard (Workers & Pages, the
-workers.dev subdomain setting), then run `cf workers triggers deploy` in `app/deploy/` (running
-the `cf deploy` above again should work as well). Stop at
-anything that mentions a plan, a price or a payment method: the Free plan needs none.
-
-### Check
-
-Right after the deploy, from anywhere in the checkout:
-
-```sh
-cd "$(git rev-parse --show-toplevel)/app"
-url=https://amrap.<account subdomain>.workers.dev
-curl -sI "$url/" | head -1                        # 200
-curl -sI "$url/invite/test" | head -1             # 200: the app shell, not a 404
-curl -sI "$url/sw.js" | grep -i cache-control     # public, max-age=0, must-revalidate
-curl -sI "$url/manifest.webmanifest" | head -1    # 200
-curl -sI "$url/icon-192.png" | head -1            # 200
-curl -sI "$url/assets/$(ls dist/assets | grep -m1 '\.js$')" | grep -i content-type   # JavaScript, not text/html
-```
-
-Then open the URL at 360 px: the sign-in page loads (no start-up error page), and a wrong
-password gets **Napačen e-poštni naslov ali geslo.** from the hosted Auth. The default headers
-(`max-age=0, must-revalidate` and an `ETag` on every file) mean `index.html` and `sw.js` are
-never served stale, so installed PWAs pick up the new service worker at their next update
-check; no `_headers` file is needed.
-
-### Roll back
-
-Every deploy is a Worker version; the files belong to the version, so a rollback restores the
-previous app exactly. With `cf` (the pinned one, from `app/deploy/`):
-
-```sh
-cd "$(git rev-parse --show-toplevel)/app/deploy" && npm ci
-cf workers deployments list --worker amrap         # the first entry serves traffic now
-cf workers versions list --worker-id amrap         # recent versions and their messages
-cf workers deployments create --worker amrap --strategy percentage \
-  --versions '[{"version_id":"<previous version id>","percentage":100}]'
-```
-
-Or the dashboard: Workers & Pages, `amrap`, Deployments, the earlier version, Rollback. With
-Wrangler (after `wrangler login`, below): `npx wrangler rollback --name amrap` in
-`app/deploy/` returns to the version before the latest. A rollback does not undo migrations;
-an older app against a newer database is fine as long as the migrations kept the old RPC
-signatures.
-
-### Check that usage stays on Free
-
-- Static asset requests are free and unlimited and never invoke a Worker, so the Free plan's
-  100,000 requests a day (Worker invocations) does not apply while there is no Worker script.
-  A Free account that goes over a limit gets errors (for example 429), never a bill.
-- A version holds at most 20,000 files of at most 25 MiB each on Free; the build has under 20
-  files, the largest a few hundred kB.
-- Monthly, in the dashboard: Workers & Pages shows the account on the Free plan; `amrap`,
-  Metrics shows the requests. Never add a payment method, never upgrade to Workers Paid, and
-  never add R2, KV, D1, Durable Objects, Queues or another binding to the Worker.
-
-### Fallback: Wrangler
-
-If a `cf` update breaks the beta configuration, deploy the same files with Wrangler: the owner
-runs `npx wrangler login` once in `app/deploy/` (Wrangler keeps its own OAuth login), then
-writes `app/deploy/wrangler.jsonc`:
-
-```jsonc
-{
-  "name": "amrap",
-  "compatibility_date": "2026-09-21",
-  "workers_dev": true,
-  "assets": { "directory": "../dist", "not_found_handling": "single-page-application" }
-}
-```
-
-and runs `npx wrangler deploy` in `app/deploy/` (the pinned 4.152.0). The checks and rollback
-above apply unchanged.
-
-### Later: deploy from GitHub Actions (owner step)
-
-Not set up. It needs a Cloudflare API token, which only the owner creates: dashboard, My
-Profile, API Tokens, the "Edit Cloudflare Workers" template limited to this account. Store it as
-the repository secret `CLOUDFLARE_API_TOKEN`, the account id as `CLOUDFLARE_ACCOUNT_ID`, and
-the anon key as `VITE_SUPABASE_ANON_KEY`. A workflow on `main` would then:
-
-1. check out, set up Node from `app/.node-version`;
-2. in `app/`: `npm ci` and `npm run build` with `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
-   and `VITE_VAPID_PUBLIC_KEY` in the environment;
-3. in `app/deploy/`: `npm ci` and `npx cf deploy --message "$GITHUB_SHA"` (`cf` and Wrangler
-   both read `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`).
-
-Run it only after `supabase db push` for the same merge (the deploy above says why), for
-example as a manual `workflow_dispatch` the release checklist triggers.
+Without `app/.env.production.local` the build silently takes `app/.env.local` and points at
+the local stack (`127.0.0.1`); the `grep` says so and refuses such a build. Then run
+[Check what is live](#check-what-is-live).
 
 ### Auth URL configuration (dashboard action for the owner)
 

@@ -1,6 +1,6 @@
 # 0012. Cloudflare Workers static assets instead of Cloudflare Pages
 
-Status: Accepted
+Status: Superseded in part by 0022
 Date: 2026-10-25
 
 Supersedes the Cloudflare Pages part of [ADR 0005](0005-supabase-free-tier-cloudflare-pages.md);

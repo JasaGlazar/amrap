@@ -48,10 +48,12 @@
     "vitest": "5.0.5",
     "workbox-core": "7.4.1",
     "workbox-precaching": "7.4.1",
-    "workbox-routing": "7.4.1"
+    "workbox-routing": "7.4.1",
+    "wrangler": "4.152.0"
   },
   "allowScripts": {
     "esbuild": false,
-    "fsevents": false
+    "fsevents": false,
+    "workerd": false
   }
 }
