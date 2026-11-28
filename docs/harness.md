@@ -141,8 +141,8 @@ sequenceDiagram. Quote labels that contain parentheses or special characters.
 
 A project skill in `.claude/skills/` is added the second time a task repeats, not before.
 Added so far: new-migration (Stage 1), release-checklist (Stage 4, after three post-merge
-releases). Deploying `send-push` is one step of release-checklist rather than its own
-deploy-functions skill; generate-types is one step of new-migration.
+releases). Checking the `send-push` deploy is one step of release-checklist rather than its
+own deploy-functions skill; generate-types is one step of new-migration.
 
 ## Skills
 
@@ -151,7 +151,7 @@ Project skills live in `.claude/skills/<name>/SKILL.md`.
 | Skill | Use when |
 |---|---|
 | `new-migration` | Any change under `supabase/migrations/`: create the file with `supabase migration new`, failing pgTAP test first, `supabase db reset` + `supabase test db` + `supabase db lint`, update `docs/schema.md` / `docs/rpcs.md` / `docs/jobs.md` and the affected diagram, regenerate `app/src/lib/database.types.ts`, commit together. |
-| `release-checklist` | After a stage PR is merged to `main`: confirm the merge and CI, `supabase db push` from `main`, verify migrations, `cron.job` and pg_net, deploy `send-push` only when `supabase/functions/` changed, deploy and check the app on Cloudflare Workers, smoke-test both roles at phone width, record the release on the PR. The steps' details stay in `docs/runbook.md`. |
+| `release-checklist` | After a stage PR is merged to `main` (the merge is the release, ADR 0022): confirm the merge, CI and the `Workers Builds: amrap` and `Supabase Preview` checks, verify migrations with `supabase migration list --remote` and `send-push` with `supabase functions list` when `supabase/functions/` changed, check `cron.job` and pg_net, check what is live on Cloudflare Workers, use the runbook fallbacks or roll back if a check fails, smoke-test both roles at phone width, record the release on the PR. The steps' details stay in `docs/runbook.md`. |
 
 ## Reviewer gate
 
