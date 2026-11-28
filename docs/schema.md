@@ -27,6 +27,7 @@ write (booking, cancelling, accepting an invite) and every credit change goes th
 | `20261127073814_self_registration.sql` | `registration_settings` table (the gym code), its row, select policy and grants; `customers.registered_at`; `register_customer()`, `set_registration_code()` and their grants ([rpcs.md](rpcs.md#register_customer), [ADR 0021](adr/0021-customers-register-with-a-gym-code.md)). |
 | `20261127080341_customer_registered_notification.sql` | The `customer_registered` notification kind; `notify_customer_registered()` and its trigger on `customers`, so a registration notifies the trainer ([rpcs.md](rpcs.md#helpers), [notifications.md](notifications.md#event-notifications)). |
 | `20261127081812_delete_customer.sql` | `delete_customer()` and its grants: the trainer deletes a customer record that has no history ([rpcs.md](rpcs.md#delete_customer)). |
+| `20261128172919_registration_settings_grants.sql` | Explicit table grants the hosted project needs: `select` on `registration_settings` to `authenticated`; `select, insert, update, delete` on every table and `select` on both views to `service_role` (see [Grants](#grants)). |
 
 ## Enums
 
@@ -334,14 +335,25 @@ that has not accepted an invite or registered) can neither read nor write any ro
 - `notifications`: RLS enabled with no policy, and every privilege revoked from `anon` and
   `authenticated`, so the trainer cannot read it either (SQLSTATE `42501`). Only the owner's
   `security definer` functions and `service_role` touch it.
-- `service_role`: Supabase defaults (bypasses RLS); used by server-side jobs.
-- Default privileges for objects that `postgres` (migrations) creates revoke everything on
-  tables, sequences and functions in `public` from `anon`, and
-  `truncate`/`references`/`trigger`/`maintain` on tables from `authenticated`, so later tables
-  get the same `select, insert, update, delete` baseline.
-- New functions are executable by nobody except their owner and `service_role`: the global
-  `PUBLIC` execute default is revoked for `postgres`, and so is the per-schema `authenticated`
-  default. Each new RPC must `grant execute on function … to authenticated` explicitly;
+- `service_role`: `select, insert, update, delete` on every table and `select` on both views,
+  granted explicitly (bypasses RLS); used by server-side jobs, the `send-push` function and the
+  browser-test fixtures.
+- Every new table, view or sequence needs explicit grants in its migration. The hosted project
+  has Supabase's "Default privileges for new entities" turned off, so an object that `postgres`
+  creates in `public` gets no privilege for `anon`, `authenticated` or `service_role` until a
+  migration grants it. A missing grant shows as `42501 permission denied for table …`.
+  `supabase/config.toml` sets `[api] auto_expose_new_tables = false`, so the local stack
+  behaves the same and pgTAP catches a missing grant (`001_schema.sql` checks a probe table and
+  the `service_role` grants on every table and view). The initial schema's tables get their
+  `authenticated` grants from its `grant … on all tables`; `registration_settings` came later
+  and had no `select` until `20261128172919_registration_settings_grants.sql`.
+- The initial schema's default privileges for `postgres` in `public` also revoke everything on
+  tables, sequences and functions from `anon`, and `truncate`/`references`/`trigger`/`maintain`
+  on tables from `authenticated`.
+- New functions are executable by nobody except their owner: the global `PUBLIC` execute
+  default is revoked for `postgres`, the per-schema `authenticated` default is revoked too, and
+  the setting above removes the `service_role` default. Each new RPC must
+  `grant execute on function … to authenticated, service_role` explicitly;
   cron-only functions get no grant to `authenticated` (`charge_due_appointments` is
   explicitly granted to `service_role` only). `materialize_recurring` runs from cron too but
   is also the trainer's, so it is granted to `authenticated` and checks the role inside;

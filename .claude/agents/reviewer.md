@@ -33,6 +33,8 @@ confirmed) and the "Binding constraints" section of `docs/harness.md`.
    from `anon`. Cron-only functions (`charge_due_appointments`) have no role check; instead
    EXECUTE is revoked from `anon` and `authenticated`. Every table has RLS enabled. No mutable balance column; the one-charge
    partial unique index is intact.
+   A migration that creates a table, view or sequence has explicit grants for `authenticated`
+   (as its policies need) and `service_role`, and a privilege test.
 7. **No blocking hooks.** No git hooks or Claude hooks that block mid-turn.
 8. **Free tier only.** No paid add-ons, no custom SMTP, no services outside Supabase Free
    Plan and Cloudflare Workers Free plan.
