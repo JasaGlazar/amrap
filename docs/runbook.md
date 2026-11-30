@@ -300,8 +300,7 @@ read-only mode off as Supabase describes (docs "Database size", "Disabling read-
 Push stays off on the hosted project until these steps are done; until then the reminder job
 and the notification triggers run and record nothing (ADR 0009). Do them in this order, so a
 request never reaches a function without its secrets. Run the CLI steps from an up-to-date
-`main` after the Stage 3 merge, linked to the project (`supabase link --project-ref
-etzkbwqgjuipihypokjp`).
+`main`, linked to the project (`supabase link --project-ref etzkbwqgjuipihypokjp`).
 
 1. **Generate a VAPID key pair** (once; keep the private key secret):
    `npx web-push@3.6.7 generate-vapid-keys`. Generate a push secret too:
@@ -314,18 +313,30 @@ cat > /tmp/amrap-push.env <<'ENV'
 PUSH_SECRET=<push secret>
 VAPID_PUBLIC_KEY=<public key>
 VAPID_PRIVATE_KEY=<private key>
-VAPID_SUBJECT=mailto:<trainer or owner email>
+VAPID_SUBJECT=mailto:name@example.com
 ENV
 supabase secrets set --env-file /tmp/amrap-push.env --project-ref etzkbwqgjuipihypokjp
 rm /tmp/amrap-push.env
 supabase secrets list --project-ref etzkbwqgjuipihypokjp   # names only
 ```
 
-3. **Deploy the function:** `supabase functions deploy send-push --no-verify-jwt --project-ref
-   etzkbwqgjuipihypokjp` (`--no-verify-jwt` repeats what `config.toml` says). Check:
+   Replace each `<…>` placeholder completely, brackets included. The subject must be exactly
+   `mailto:` followed by the address, with no brackets and no spaces. Otherwise Apple's push
+   service refuses every push with 403.
+
+3. **Check the function.** No deploy is needed when the function is already deployed: since
+   [ADR 0022](adr/0022-merge-to-main-deploys.md) the Supabase GitHub integration deploys
+   `send-push` on every merge, and new secrets apply to the running function without a deploy.
+   See whether it exists with `supabase functions list --project-ref etzkbwqgjuipihypokjp`. If
+   `send-push` is missing, deploy it by hand: `supabase functions deploy send-push
+   --no-verify-jwt --project-ref etzkbwqgjuipihypokjp` (`--no-verify-jwt` repeats what
+   `config.toml` says). Then run:
    `curl -s -X POST https://etzkbwqgjuipihypokjp.supabase.co/functions/v1/send-push -d '{}'`
-   answers `{"error":"unauthorized"}` (401 from the function itself). Any other 401 body comes
-   from the gateway: see the `apikey` note after step 6.
+   - `{"error":"not configured"}` (503): the secrets are not set yet.
+   - `{"error":"unauthorized"}` (401, from the function itself): `PUSH_SECRET` is set and the
+     function runs. This call sends no secret, so it does not test the VAPID values; step 6
+     does.
+   - Any other 401 body comes from the gateway: see the `apikey` note after step 6.
 4. **Insert the Vault rows** in the dashboard SQL editor:
 
 ```sql
@@ -335,8 +346,13 @@ select vault.create_secret('<push secret>', 'amrap_push_secret');
 
 5. **Set the app's public key:** set the build variable `VITE_VAPID_PUBLIC_KEY=<public key>`
    in the Cloudflare dashboard, then retry the latest build (see
-   [Build environment](#build-environment)).
-6. **Check:** on a phone signed in as a test customer, enable notifications; then the trainer
+   [Build environment](#build-environment)). Adding a variable does not start a build by
+   itself. To confirm the new build is live, check that the file names under `/assets/` have
+   changed (see [Check what is live](#check-what-is-live)).
+6. **Check:** first make the phone load the new version: close the app and open it again. On
+   an iPhone, push works only in the app opened from the home screen, on iOS 16.4 or newer
+   (see the [install card](screens.md#install-card)). On the phone, signed in as a test
+   customer, enable notifications; then the trainer
    tops that customer up by 1 and adjusts it back by -1 (each sends the customer a
    notification). In the SQL editor:
    `select id, status_code, content, error_msg from net._http_response order by id desc limit 5;`
@@ -348,6 +364,21 @@ If step 6 shows `401` with a body that is not `{"error":"unauthorized"}`, the ho
 wants an `apikey` header even with JWT verification off (not verified locally, ADR 0009).
 Report it: the fix is a small migration that adds the publishable key from a third Vault row
 (`amrap_publishable_key`) to the request headers in `dispatch_notifications`.
+
+If nothing arrives, read the newest `net._http_response` rows from step 6:
+
+- No rows: the two Vault rows are missing or misspelled (`amrap_functions_url`,
+  `amrap_push_secret`). Rows are kept for 6 hours only.
+- `"sent":0,"failed":1`: the push service refused the push, or the request timed out. The
+  reason is in the function log (dashboard: Edge Functions, `send-push`, Logs; or `supabase
+  logs --remote --search "push failed"`).
+- `push service responded 403` in the log: the push service refused the sender identity.
+  1. Check `VAPID_SUBJECT` first (see the note after step 2). Set it again. No rebuild and no
+     new subscription is needed.
+  2. Check that the app's `VITE_VAPID_PUBLIC_KEY` equals the function's `VAPID_PUBLIC_KEY`.
+  3. Generate a new key pair. Then every device must turn notifications off and on again.
+- `"removed":1`: the push service answered 410 or 404, so the device unsubscribed and the
+  function deleted its subscription. Nothing to do.
 
 To change the push secret, set `PUSH_SECRET` again and update the Vault row
 (`select vault.update_secret(id, '<new>') from vault.secrets where name = 'amrap_push_secret';`).
