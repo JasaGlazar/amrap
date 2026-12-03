@@ -11,9 +11,13 @@ const later = new Date(now.getTime() + 86_400_000);
 const earlier = new Date(now.getTime() - 86_400_000);
 
 function customer(overrides: Partial<SearchableCustomer>): SearchableCustomer {
+  const name = overrides.name ?? 'Test';
+  const split = name.lastIndexOf(' ');
   return {
-    id: overrides.name ?? 'x',
-    name: 'Test',
+    id: name,
+    name,
+    firstName: split < 0 ? name : name.slice(0, split),
+    surname: split < 0 ? '' : name.slice(split + 1),
     phone: null,
     email: null,
     linked: true,
@@ -35,6 +39,21 @@ describe('matchesCustomer', () => {
     expect(matchesCustomer(maja, 'zupancic')).toBe(true);
     expect(matchesCustomer(maja, 'ZUPANČIČ')).toBe(true);
     expect(matchesCustomer(dorde, 'dorde simic')).toBe(true);
+  });
+
+  it('finds a customer by the first name, by the surname and by the full name', () => {
+    expect(matchesCustomer(ana, ana.firstName)).toBe(true);
+    expect(matchesCustomer(ana, ana.surname)).toBe(true);
+    expect(matchesCustomer(ana, `${ana.firstName} ${ana.surname}`)).toBe(true);
+    expect(matchesCustomer(ana, `${ana.surname} ${ana.firstName}`)).toBe(true);
+  });
+
+  it('finds a customer by part of either name, ignoring diacritics', () => {
+    const cuk = customer({ name: 'Marija Ana Čuk' });
+    expect(matchesCustomer(cuk, 'ana')).toBe(true);
+    expect(matchesCustomer(cuk, 'cuk')).toBe(true);
+    expect(matchesCustomer(cuk, 'marija ana')).toBe(true);
+    expect(matchesCustomer(cuk, 'novak')).toBe(false);
   });
 
   it('matches every word anywhere in the name or email', () => {
@@ -103,7 +122,27 @@ describe('searchCustomers', () => {
   ];
   const names = (rows: SearchableCustomer[]) => rows.map((row) => row.name);
 
-  it('sorts by name in Slovenian order', () => {
+  it('sorts by surname, then first name, in Slovenian order', () => {
+    const people = [
+      customer({ name: 'Zala Žagar' }),
+      customer({ name: 'Bor Dolenc' }),
+      customer({ name: 'Ana Zupan' }),
+      customer({ name: 'Cene Čuk' }),
+      customer({ name: 'Dora Cerar' }),
+      customer({ name: 'Alja Cerar' }),
+    ];
+    const expected = [
+      'Alja Cerar',
+      'Dora Cerar',
+      'Cene Čuk',
+      'Bor Dolenc',
+      'Ana Zupan',
+      'Zala Žagar',
+    ];
+    expect(names(searchCustomers(people, '', 'vsi'))).toEqual(expected);
+  });
+
+  it('sorts one-word names by that word in Slovenian order', () => {
     const sorted = [...list].sort((a, b) => a.name.localeCompare(b.name, 'sl'));
     expect(names(searchCustomers(list, '', 'vsi'))).toEqual(names(sorted));
     expect(names(searchCustomers(list, '', 'vsi')).slice(2, 4)).toEqual(['Cvetka', 'Čeh']);

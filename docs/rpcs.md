@@ -327,9 +327,9 @@ public.register_customer(p_name text, p_phone text, p_code text) returns uuid  -
 ```
 
 Two forms exist side by side. The four-argument form (`20261203132044_customer_name_parts.sql`)
-takes the name in two parts. The three-argument form is the one the app calls today. It is
-**deprecated**: it stays, unchanged in behaviour and grants, until every installed app uses the
-new form, and a later release removes it ([ADR
+takes the name in two parts, and the app calls it. The three-argument form is called only by
+cached old apps. It is **deprecated**: it stays, unchanged in behaviour and grants, until every
+installed app uses the new form, and a later release removes it ([ADR
 0024](adr/0024-customers-have-a-first-name-and-a-surname.md)). Both are `text` only, but
 PostgREST picks the form by the argument names in the request (`p_first_name` and `p_surname`
 against `p_name`), and in SQL they differ in the number of arguments, so a call cannot reach

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { fill } from '../src/i18n/fill';
 import { sl } from '../src/i18n/sl';
 import { expect, signIn, test, TRAINER } from './fixtures';
@@ -66,4 +67,52 @@ test('the trainer cancels an appointment with a reason and the customer sees it'
       .filter({ hasText: sl.appointmentStatus.cancelled_by_trainer })
       .filter({ hasText: fill(sl.history.reason, { reason }) }),
   ).toBeVisible();
+});
+
+test('the trainer adds a customer with a first name and a surname, edits the surname and finds them in the list', async ({
+  page,
+  admin,
+}) => {
+  const surname = `s${randomUUID().slice(0, 8)}`;
+  const shown = `E2E ${surname}`;
+  let createdId: string | null = null;
+  await signIn(page, TRAINER);
+  await page.goto('/t/stranke');
+  try {
+    await page.getByRole('button', { name: sl.customers.newTitle }).click();
+    const form = page.getByRole('form', { name: sl.customers.newTitle });
+    await form.getByLabel(sl.customers.firstName, { exact: true }).fill('E2E');
+    await form.getByLabel(sl.customers.surname).fill(surname);
+    await form.getByRole('button', { name: sl.customers.create }).click();
+    await expect(page.getByRole('heading', { name: shown })).toBeVisible();
+
+    const created = await admin.from('customers').select('*').eq('surname', surname).single();
+    expect(created.data).toMatchObject({ first_name: 'E2E', surname, name: shown });
+    createdId = created.data?.id ?? null;
+
+    await page.goto('/t/stranke');
+    await page.getByLabel(sl.customers.search).fill(shown);
+    const link = page
+      .getByRole('region', { name: sl.customers.listTitle })
+      .getByRole('link', { name: shown });
+    await expect(link).toBeVisible();
+    await link.click();
+    await expect(page.getByRole('heading', { name: shown })).toBeVisible();
+
+    await page.getByRole('button', { name: sl.customerDetail.editDetails }).click();
+    const edit = page.getByRole('form', { name: sl.customerDetail.editDetails });
+    await edit.getByLabel(sl.customers.surname).clear();
+    await edit.getByRole('button', { name: sl.customerDetail.save }).click();
+    await expect(page.getByRole('heading', { name: 'E2E', exact: true })).toBeVisible();
+
+    const edited = await admin
+      .from('customers')
+      .select('*')
+      .eq('id', createdId ?? '')
+      .single();
+    expect(edited.data).toMatchObject({ first_name: 'E2E', surname: '', name: 'E2E' });
+  } finally {
+    await admin.from('customers').delete().eq('surname', surname);
+    if (createdId !== null) await admin.from('customers').delete().eq('id', createdId);
+  }
 });

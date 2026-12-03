@@ -9,7 +9,12 @@ type Client = SupabaseClient<Database>;
 type Credentials = { email: string; password: string };
 
 export type Customer = Credentials & { id: string; name: string };
-export type Registrant = Credentials & { name: string; phone: string };
+export type Registrant = Credentials & {
+  firstName: string;
+  surname: string;
+  name: string;
+  phone: string;
+};
 export type SlotTemplate = { id: string; weekday: number; startTime: string; capacity: number };
 export type FixedAppointment = {
   templateId: string;
@@ -253,10 +258,13 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   registrant: async ({ admin }, use) => {
     const tag = randomUUID().slice(0, 8);
     const email = `e2e-${tag}@test.local`;
+    const firstName = 'E2E';
     await use({
       email,
       password: `e2e-${randomUUID()}`,
-      name: `E2E ${tag}`,
+      firstName,
+      surname: tag,
+      name: `${firstName} ${tag}`,
       phone: `040 ${randomInt(100_000, 1_000_000)}`,
     });
 

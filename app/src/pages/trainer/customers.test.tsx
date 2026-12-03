@@ -73,7 +73,7 @@ describe('customer list', () => {
   it('keeps Prekliči disabled while the new customer is being saved', async () => {
     renderAt('/t/stranke');
     const form = await openNewCustomer();
-    await userEvent.type(within(form).getByLabelText(t.customers.name), 'Dora');
+    await userEvent.type(within(form).getByLabelText(t.customers.firstName), 'Dora');
     const release = holdTable('customers');
     await userEvent.click(within(form).getByRole('button', { name: t.customers.create }));
     expect(within(form).getByRole('button', { name: t.common.cancel })).toBeDisabled();
@@ -95,6 +95,28 @@ describe('customer list', () => {
     expect(within(items[1]).getByText(formatBalance(Number(borBalance?.balance)))).toHaveClass(
       'negative',
     );
+  });
+
+  it('lists customers by surname, then first name, with Č after C and Ž after Z', async () => {
+    const people = [
+      makeCustomer({ id: 'p-dolenc', name: 'Ana Dolenc', auth_user_id: null }),
+      makeCustomer({ id: 'p-cuk', name: 'Bor Čuk', auth_user_id: null }),
+      makeCustomer({ id: 'p-zagar', name: 'Cene Žagar', auth_user_id: null }),
+      makeCustomer({ id: 'p-cerar-z', name: 'Zala Cerar', auth_user_id: null }),
+      makeCustomer({ id: 'p-cerar-a', name: 'Alja Cerar', auth_user_id: null }),
+      makeCustomer({ id: 'p-zupan', name: 'Dora Zupan', auth_user_id: null }),
+    ];
+    db.tables.customers = [...people].reverse();
+    db.tables.customer_balances = [];
+    renderAt('/t/stranke');
+    const list = await screen.findByRole('region', { name: t.customers.listTitle });
+    const order = ['p-cerar-a', 'p-cerar-z', 'p-cuk', 'p-dolenc', 'p-zupan', 'p-zagar'];
+    const byId = new Map(people.map((row) => [row.id, row.name]));
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((item) => within(item).getByRole('link').textContent),
+    ).toEqual(order.map((id) => byId.get(id)));
   });
 
   it('shows no status tag for a linked customer, the normal end state', async () => {
@@ -191,37 +213,51 @@ describe('customer list', () => {
     );
     await userEvent.click(button);
     const form = screen.getByRole('form', { name: t.customers.newTitle });
-    expect(within(form).getByLabelText(t.customers.name)).toHaveFocus();
+    expect(within(form).getByLabelText(t.customers.firstName)).toHaveFocus();
   });
 
   it('drops the input on Prekliči and puts focus back on Nova stranka', async () => {
     renderAt('/t/stranke');
     const form = await openNewCustomer();
-    await userEvent.type(within(form).getByLabelText(t.customers.name), 'Dora');
+    await userEvent.type(within(form).getByLabelText(t.customers.firstName), 'Dora');
     await userEvent.click(within(form).getByRole('button', { name: t.common.cancel }));
     expect(form).not.toBeInTheDocument();
     const button = screen.getByRole('button', { name: t.customers.newTitle });
     expect(button).toHaveFocus();
     await userEvent.click(button);
-    expect(screen.getByLabelText(t.customers.name)).toHaveValue('');
+    expect(screen.getByLabelText(t.customers.firstName)).toHaveValue('');
     expect(db.tables.customers.some((row) => row.name === 'Dora')).toBe(false);
   });
 
   it('creates a customer and opens the detail page', async () => {
     const router = renderAt('/t/stranke');
     const form = await openNewCustomer();
-    await userEvent.type(within(form).getByLabelText(t.customers.name), 'Dora');
+    await userEvent.type(within(form).getByLabelText(t.customers.firstName), 'Dora');
     await userEvent.click(within(form).getByRole('button', { name: t.customers.create }));
     const created = db.tables.customers.find((row) => row.name === 'Dora');
-    expect(created).toMatchObject({ phone: null, email: null });
+    expect(created).toMatchObject({ phone: null, email: null, first_name: 'Dora', surname: '' });
     expect(await screen.findByRole('heading', { name: 'Dora' })).toBeVisible();
     expect(router.state.location.pathname).toBe(`/t/stranke/${created?.id}`);
+  });
+
+  it('creates a customer from a first name and a surname, trimmed', async () => {
+    renderAt('/t/stranke');
+    const form = await openNewCustomer();
+    await userEvent.type(within(form).getByLabelText(t.customers.firstName), '  Dora  ');
+    await userEvent.type(within(form).getByLabelText(t.customers.surname), '  Novak ');
+    await userEvent.click(within(form).getByRole('button', { name: t.customers.create }));
+    const shown = 'Dora Novak';
+    expect(await screen.findByRole('heading', { name: shown })).toBeVisible();
+    expect(db.tables.customers.find((row) => row.name === shown)).toMatchObject({
+      first_name: 'Dora',
+      surname: 'Novak',
+    });
   });
 
   async function createWithStart(name: string, starting: string) {
     const router = renderAt('/t/stranke');
     const form = await openNewCustomer();
-    await userEvent.type(within(form).getByLabelText(t.customers.name), name);
+    await userEvent.type(within(form).getByLabelText(t.customers.firstName), name);
     if (starting !== '') {
       await userEvent.type(within(form).getByLabelText(t.customers.startingBalance), starting);
     }
@@ -271,7 +307,7 @@ describe('customer list', () => {
   it('rejects a starting balance the browser could not read as a number', async () => {
     renderAt('/t/stranke');
     const form = await openNewCustomer();
-    await userEvent.type(within(form).getByLabelText(t.customers.name), 'Dora');
+    await userEvent.type(within(form).getByLabelText(t.customers.firstName), 'Dora');
     const starting = within(form).getByLabelText(t.customers.startingBalance);
     Object.defineProperty(starting, 'validity', { value: { badInput: true }, configurable: true });
     await userEvent.click(within(form).getByRole('button', { name: t.customers.create }));
@@ -298,11 +334,29 @@ describe('customer list', () => {
     expect(ledgerOf('Dora')).toEqual([]);
   });
 
-  it('requires a name', async () => {
+  it('requires a first name, also when only a surname is given', async () => {
     renderAt('/t/stranke');
     const form = await openNewCustomer();
+    await userEvent.type(within(form).getByLabelText(t.customers.surname), 'Novak');
     await userEvent.click(within(form).getByRole('button', { name: t.customers.create }));
     expect(within(form).getByRole('alert')).toHaveTextContent(t.customers.nameRequired);
+    expect(db.tables.customers.some((row) => row.surname === 'Novak')).toBe(false);
+  });
+
+  it.each([
+    ['a first name', 'firstName', 'firstNameTooLong'],
+    ['a surname', 'surname', 'surnameTooLong'],
+  ] as const)('refuses %s over 80 characters and creates nobody', async (_case, field, key) => {
+    renderAt('/t/stranke');
+    const form = await openNewCustomer();
+    await userEvent.type(within(form).getByLabelText(t.customers.firstName), 'Dora');
+    await userEvent.click(within(form).getByLabelText(t.customers[field]));
+    await userEvent.paste('A'.repeat(81));
+    await userEvent.click(within(form).getByRole('button', { name: t.customers.create }));
+    expect(within(form).getByRole('alert')).toHaveTextContent(t.customers[key]);
+    expect(db.tables.customers.some((row) => String(row.first_name).startsWith('Dora'))).toBe(
+      false,
+    );
   });
 });
 
@@ -343,11 +397,15 @@ describe('customer search and filters', () => {
     }));
   });
 
+  const slovenian = new Intl.Collator('sl');
   const expectedNames = (keep: (row: (typeof crowd)[number], balance: number) => boolean) =>
     crowd
       .filter((row, index) => keep(row, balanceOf(index)))
-      .map((row) => row.name)
-      .sort((a, b) => a.localeCompare(b, 'sl'));
+      .sort(
+        (a, b) =>
+          slovenian.compare(a.surname, b.surname) || slovenian.compare(a.first_name, b.first_name),
+      )
+      .map((row) => row.name);
 
   async function list() {
     return screen.findByRole('region', { name: t.customers.listTitle });
@@ -645,7 +703,12 @@ describe('customer detail', () => {
       await screen.findByRole('button', { name: t.customerDetail.editDetails }),
     );
     const details = screen.getByRole('form', { name: t.customerDetail.editDetails });
-    for (const label of [t.customers.name, t.customers.phone, t.customers.email]) {
+    for (const label of [
+      t.customers.firstName,
+      t.customers.surname,
+      t.customers.phone,
+      t.customers.email,
+    ]) {
       expect(within(details).getByLabelText(label)).toHaveAttribute('autocomplete', 'off');
     }
     const credits = screen.getByRole('region', { name: t.customerDetail.creditsTitle });
@@ -790,8 +853,9 @@ describe('customer detail', () => {
       within(section).getByRole('button', { name: t.customerDetail.editDetails }),
     );
     const form = within(section).getByRole('form', { name: t.customerDetail.editDetails });
-    expect(within(form).getByLabelText(t.customers.name)).toHaveFocus();
-    expect(within(form).getByLabelText(t.customers.name)).toHaveValue(cvet.name);
+    expect(within(form).getByLabelText(t.customers.firstName)).toHaveFocus();
+    expect(within(form).getByLabelText(t.customers.firstName)).toHaveValue(cvet.first_name);
+    expect(within(form).getByLabelText(t.customers.surname)).toHaveValue(cvet.surname);
   });
 
   it('drops edited details on Prekliči and puts focus back on Uredi podatke', async () => {
@@ -809,6 +873,89 @@ describe('customer detail', () => {
     expect(db.tables.customers.find((row) => row.id === cvet.id)?.phone).toBeNull();
     await userEvent.click(button);
     expect(within(section).getByLabelText(t.customers.phone)).toHaveValue('');
+  });
+
+  async function openEditForm(id: string) {
+    renderAt(`/t/stranke/${id}`);
+    const section = await screen.findByRole('region', { name: t.customerDetail.detailsTitle });
+    await userEvent.click(
+      within(section).getByRole('button', { name: t.customerDetail.editDetails }),
+    );
+    const form = within(section).getByRole('form', { name: t.customerDetail.editDetails });
+    return { section, form };
+  }
+
+  it('saves the first name and the surname, and shows the joined name', async () => {
+    const { section, form } = await openEditForm(cvet.id);
+    await userEvent.type(within(form).getByLabelText(t.customers.surname), 'Zupan');
+    await userEvent.click(within(form).getByRole('button', { name: t.customerDetail.save }));
+    expect(await within(section).findByRole('status')).toHaveTextContent(t.customerDetail.saved);
+    const saved = db.tables.customers.find((row) => row.id === cvet.id);
+    expect(saved).toMatchObject({ first_name: cvet.first_name, surname: 'Zupan' });
+    expect(saved?.name).toBe(`${cvet.first_name} Zupan`);
+    expect(await screen.findByRole('heading', { name: `${cvet.first_name} Zupan` })).toBeVisible();
+  });
+
+  it('opens and saves a row with a 79-character first name and no surname without a validation error', async () => {
+    const legacy = makeCustomer({ id: 'c-legacy', name: 'A'.repeat(79), auth_user_id: null });
+    db.tables.customers.push(legacy);
+    const { section, form } = await openEditForm(legacy.id);
+    expect(within(form).getByLabelText(t.customers.firstName)).toHaveValue(legacy.first_name);
+    expect(within(form).getByLabelText(t.customers.surname)).toHaveValue('');
+    await userEvent.type(within(form).getByLabelText(t.customers.phone), '041 000 000');
+    await userEvent.click(within(form).getByRole('button', { name: t.customerDetail.save }));
+    expect(await within(section).findByRole('status')).toHaveTextContent(t.customerDetail.saved);
+    expect(within(section).queryByRole('alert')).not.toBeInTheDocument();
+    expect(db.tables.customers.find((row) => row.id === legacy.id)).toMatchObject({
+      first_name: legacy.first_name,
+      surname: '',
+      phone: '041 000 000',
+    });
+  });
+
+  it('saves a row with a 79-character first name and no surname with no change, sending the stored parts', async () => {
+    const legacy = makeCustomer({ id: 'c-same', name: 'A'.repeat(79), auth_user_id: null });
+    db.tables.customers.push(legacy);
+    const sent: Record<string, unknown>[] = [];
+    const original = fakeSupabase.from.getMockImplementation();
+    if (original === undefined) throw new Error('the fake client has no from implementation');
+    fakeSupabase.from.mockImplementation((table: string) => {
+      const query = original(table);
+      const { update } = query;
+      query.update = (values: Parameters<typeof update>[0]) => {
+        sent.push(values as unknown as Record<string, unknown>);
+        return update(values);
+      };
+      return query;
+    });
+    const { section, form } = await openEditForm(legacy.id);
+    await userEvent.click(within(form).getByRole('button', { name: t.customerDetail.save }));
+    expect(await within(section).findByRole('status')).toHaveTextContent(t.customerDetail.saved);
+    expect(within(section).queryByRole('alert')).not.toBeInTheDocument();
+    expect(sent).toEqual([
+      expect.objectContaining({ first_name: legacy.first_name, surname: legacy.surname }),
+    ]);
+  });
+
+  it('refuses an empty first name and saves nothing', async () => {
+    const { form } = await openEditForm(cvet.id);
+    await userEvent.clear(within(form).getByLabelText(t.customers.firstName));
+    await userEvent.click(within(form).getByRole('button', { name: t.customerDetail.save }));
+    expect(within(form).getByRole('alert')).toHaveTextContent(t.customers.nameRequired);
+    expect(db.tables.customers.find((row) => row.id === cvet.id)?.first_name).toBe(cvet.first_name);
+  });
+
+  it('lets the trainer clear the surname', async () => {
+    const full = makeCustomer({ id: 'c-full', name: 'Ana Novak', auth_user_id: null });
+    db.tables.customers.push(full);
+    const { section, form } = await openEditForm(full.id);
+    await userEvent.clear(within(form).getByLabelText(t.customers.surname));
+    await userEvent.click(within(form).getByRole('button', { name: t.customerDetail.save }));
+    expect(await within(section).findByRole('status')).toHaveTextContent(t.customerDetail.saved);
+    expect(db.tables.customers.find((row) => row.id === full.id)).toMatchObject({
+      name: full.first_name,
+      surname: '',
+    });
   });
 
   it('saves the details, closes the form and shows the new phone', async () => {

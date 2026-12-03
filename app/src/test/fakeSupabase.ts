@@ -174,6 +174,37 @@ function rowsOf(table: string): Row[] | Result {
   throw new Error(`fakeSupabase: unexpected table ${table}`);
 }
 
+const BLANKS = /[ \t\r\n]+/g;
+
+function collapseBlanks(value: unknown): string {
+  return typeof value === 'string' ? value.replace(BLANKS, ' ').replace(/^ | $/g, '') : '';
+}
+
+class TriggerError extends Error {}
+
+// The trigger customers_sync_name: the parts build name, or name is split into the parts.
+function syncedCustomer(draft: Row, old: Row | null): Row {
+  const partsGiven =
+    old === null
+      ? collapseBlanks(draft.first_name) !== ''
+      : draft.first_name !== old.first_name || draft.surname !== old.surname;
+  const nameGiven = old === null || draft.name !== old.name;
+  let parts: { first_name: string; surname: string };
+  if (partsGiven) {
+    parts = {
+      first_name: collapseBlanks(draft.first_name),
+      surname: collapseBlanks(draft.surname),
+    };
+  } else if (nameGiven) {
+    parts = splitName(collapseBlanks(draft.name));
+  } else {
+    return draft;
+  }
+  if (parts.first_name === '') throw new TriggerError('AMRAP_INVALID_ARGUMENT: x');
+  const name = parts.surname === '' ? parts.first_name : `${parts.first_name} ${parts.surname}`;
+  return { ...draft, ...parts, name };
+}
+
 const insertDefaults: Record<string, Row> = {
   customers: {
     role: 'customer',
@@ -244,15 +275,22 @@ function makeQuery(table: string): Query {
     const target = writableRows(table);
     const matches = () => target.filter((row) => predicates.every((predicate) => predicate(row)));
     if (write.kind === 'insert') {
-      written = write.rows.map((values) => ({
+      const inserted = write.rows.map((values) => ({
         id: `${table}-${nextId++}`,
         ...insertDefaults[table],
         ...values,
       }));
+      written = table === 'customers' ? inserted.map((row) => syncedCustomer(row, null)) : inserted;
       target.push(...written);
     } else if (write.kind === 'update') {
-      written = matches();
-      for (const row of written) Object.assign(row, write.values);
+      const changing = matches();
+      const values = write.values;
+      const drafts = changing.map((row) => {
+        const draft = { ...row, ...values };
+        return table === 'customers' ? syncedCustomer(draft, row) : draft;
+      });
+      changing.forEach((row, index) => Object.assign(row, drafts[index]));
+      written = changing;
     } else {
       written = matches();
       for (const row of written) target.splice(target.indexOf(row), 1);
@@ -263,7 +301,12 @@ function makeQuery(table: string): Query {
   function rows(): Result {
     if (write !== null) {
       if (table in db.writeErrors) return { data: null, error: db.writeErrors[table] };
-      return { data: applyWrite(), error: null };
+      try {
+        return { data: applyWrite(), error: null };
+      } catch (error) {
+        if (error instanceof TriggerError) return { data: null, error: { message: error.message } };
+        throw error;
+      }
     }
     const source = rowsOf(table);
     if (!Array.isArray(source)) return source;
@@ -310,6 +353,7 @@ function makeQuery(table: string): Query {
     single: async () => {
       await db.held[table];
       const result = rows();
+      if (result.error) return { data: null, error: result.error };
       const first = Array.isArray(result.data) ? result.data[0] : result.data;
       return first === undefined || first === null
         ? { data: null, error: { message: 'fakeSupabase: no row for single()' } }
@@ -461,16 +505,31 @@ function fakeDeleteCustomer(args: Row): Result {
   return { data: null, error: null };
 }
 
+function trimBlanks(value: unknown): string {
+  return typeof value === 'string' ? value.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '') : '';
+}
+
 function fakeRegisterCustomer(args: Row): Result {
   if (db.session === null) return { data: null, error: { message: 'AMRAP_FORBIDDEN: x' } };
   if (db.customer !== null) return { data: null, error: { message: 'AMRAP_ALREADY_LINKED: x' } };
   if (db.registrationCode === null || args.p_code !== db.registrationCode) {
     return { data: null, error: { message: 'AMRAP_REGISTRATION_CLOSED: x' } };
   }
+  const firstName = trimBlanks(args.p_first_name);
+  const surname = trimBlanks(args.p_surname);
+  const phone = trimBlanks(args.p_phone);
+  const invalid = [
+    [firstName, 1, 40],
+    [surname, 1, 40],
+    [phone, 6, 30],
+  ].some(
+    ([value, min, max]) => String(value).length < Number(min) || String(value).length > Number(max),
+  );
+  if (invalid) return { data: null, error: { message: 'AMRAP_INVALID_ARGUMENT: x' } };
   db.customer = makeCustomer({
     id: `customers-${nextId++}`,
-    name: String(args.p_name),
-    phone: String(args.p_phone),
+    ...syncedCustomer({ first_name: firstName, surname }, null),
+    phone,
     auth_user_id: db.session.user.id,
     registered_at: new Date().toISOString(),
   });

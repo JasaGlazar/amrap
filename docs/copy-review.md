@@ -117,17 +117,19 @@ is a question below.
 |---|---|---|
 | `register.title` | Registracija | Novo: naslov strani, ki se odpre s QR kodo v telovadnici. |
 | `register.intro` | Ustvarite račun za ogled terminov in kreditov. | Novo: uvod nad obrazcem za nov račun. Nevtralno, ker neprijavljen obiskovalec ne more prebrati nastavitev (rezervacije strank so lahko vklopljene ali izklopljene). |
-| `register.finishIntro` | Vpišite ime in telefon, da dokončate registracijo. | Novo: uvod, ko je oseba že prijavljena, a registracije še ni dokončala (npr. zaprla je brskalnik med registracijo). |
+| `register.finishIntro` | Vpišite ime, priimek in telefon, da dokončate registracijo. | Novo: uvod, ko je oseba že prijavljena, a registracije še ni dokončala (npr. zaprla je brskalnik med registracijo). Issue #37: našteje tudi priimek. |
 | `register.noCode` | Za registracijo skenirajte QR kodo v telovadnici. | Novo: oseba to vidi, če odpre stran brez kode v povezavi. Obrazca takrat ni. |
-| `register.name` | Ime in priimek | Novo, enako kot pri trenerjevem obrazcu za stranko. |
+| `register.firstName` | Ime | Issue #37: nadomesti `register.name` (»Ime in priimek«). Eno polje za ime, drugo za priimek. |
+| `register.surname` | Priimek | Issue #37: novo polje, obvezno. |
 | `register.phone` | Telefon | Novo, obvezno polje. |
 | `register.email` | E-poštni naslov |  |
 | `register.password` | Geslo |  |
 | `register.confirmPassword` | Ponovite geslo |  |
 | `register.submit` | Ustvari račun | Novo: gumb za nov račun (enako kot pri povabilu). |
-| `register.finish` | Dokončaj registracijo | Novo: gumb, ko je oseba že prijavljena in vpiše samo ime in telefon. |
+| `register.finish` | Dokončaj registracijo | Novo: gumb, ko je oseba že prijavljena in vpiše samo ime, priimek in telefon. |
 | `register.submitting` | Pošiljanje … | Novo: gumb med pošiljanjem. V redu, ali raje »Ustvarjanje računa …«? |
-| `register.nameLength` | Ime mora imeti od 2 do 80 znakov. | Novo: presledki na začetku in koncu se ne štejejo. |
+| `register.firstNameLength` | Vpišite ime (največ 40 znakov). | Issue #37: nadomesti `register.nameLength`. Presledki na začetku in koncu se ne štejejo; prazno ime je zavrnjeno. |
+| `register.surnameLength` | Vpišite priimek (največ 40 znakov). | Issue #37: novo, enako kot za ime. Pri registraciji priimek ne sme biti prazen. |
 | `register.phoneLength` | Telefon mora imeti od 6 do 30 znakov. | Novo: presledki na začetku in koncu se ne štejejo. |
 | `register.passwordMismatch` | Gesli se ne ujemata. |  |
 | `register.passwordTooShort` | Geslo mora imeti vsaj 6 znakov. |  |
@@ -327,14 +329,17 @@ is a question below.
 | Ključ | Besedilo | Vprašanje |
 |---|---|---|
 | `customers.newTitle` | Nova stranka |  |
-| `customers.name` | Ime in priimek |  |
+| `customers.firstName` | Ime | Issue #37: nadomesti `customers.name` (»Ime in priimek«). Obvezno polje. |
+| `customers.surname` | Priimek | Issue #37: novo polje. Lahko je prazno, ker ima stranka lahko samo eno besedo imena. |
 | `customers.phone` | Telefon |  |
 | `customers.email` | E-poštni naslov |  |
 | `customers.create` | Dodaj stranko | Enako besedilo kot gumb pri terminu v koledarju (`trainer.addCustomer`), ki stranko doda v termin. Je to v redu, ali naj bo tukaj »Ustvari stranko«? |
 | `customers.startingBalance` | Začetno stanje kreditov | Spremenjeno (prej »Začetno stanje kreditov (s papirja)«, lastnik je »(s papirja)« odstranil). |
 | `customers.startingHint` | Neobvezno. Pozitivno število doda kredite, negativno vpiše dolg. | Novo. |
 | `customers.startingInvalid` | Začetno stanje mora biti celo število (lahko negativno) ali prazno. | Novo. |
-| `customers.nameRequired` | Vpišite ime. |  |
+| `customers.nameRequired` | Vpišite ime. | Issue #37: velja za polje »Ime«; priimek je lahko prazen. |
+| `customers.firstNameTooLong` | Ime je predolgo (največ 80 znakov). | Issue #37: novo. Presledki na začetku in koncu se ne štejejo. Meja je 80, ker imajo lahko obstoječe stranke dolgo ime brez priimka. |
+| `customers.surnameTooLong` | Priimek je predolg (največ 80 znakov). | Issue #37: novo, enako kot za ime. |
 | `customers.noCustomers` | Ni strank. |  |
 | `customers.listTitle` | Vse stranke |  |
 | `customers.inviteStatus.linked` | Povezan račun | V redu? |

@@ -58,7 +58,7 @@ customer record. `LookupFailedPage` offers retry (`refresh()`) and sign out. `No
 offers two links: **Dokončaj registracijo** to `/registracija` and sign out. Its text says to
 ask the trainer, or to scan the QR code in the gym again to finish a registration. A person
 whose browser closed between sign-up and `register_customer` scans the code, signs in if asked,
-and finishes with name and phone ([Registration](#registration)). Without the code, the link
+and finishes with names and phone ([Registration](#registration)). Without the code, the link
 only shows the advice to scan it. A record the trainer deleted, or one that was never linked,
 still needs the trainer (invite or re-link, see ADR 0007).
 
@@ -103,21 +103,23 @@ page reads the code from the `koda` query parameter.
 2. No `koda` → only `register.noCode` (scan the QR code in the gym). No form, so no account is
    created without a code. A signed-in user without a record also gets a sign-out link to
    `/logout`, so the page is not a dead end.
-3. Signed out → name, phone, email, password and password again, all required. Signed in
-   without a record → name and phone only (the finish-registration case).
-4. Client checks, before any request: name and phone trimmed, name 2 to 80 characters, phone
-   6 to 30 characters (the bounds `register_customer` checks); for a new account also the
+3. Signed out → first name, surname, phone, email, password and password again, all required.
+   Signed in without a record → first name, surname and phone only (the finish-registration
+   case). The name fields carry the autofill hints `given-name` and `family-name`.
+4. Client checks, before any request: names and phone trimmed, first name and surname each 1
+   to 40 characters (one message per field), phone 6 to 30 characters (the bounds the
+   four-argument `register_customer` checks); for a new account also the
    password of at least 6 characters and both password fields equal.
 5. Signed out: `supabase.auth.signUp({ email, password })`, as on the invite page. No session
    → `register.noSession`. If the account already exists, the page signs in with the same
    password and continues. A wrong password (`invalid_credentials`) shows
    `register.accountExists` with a link to `/login` and calls nothing more; no data of the
    existing account is shown. Other errors show their `authErrors` copy.
-6. `registerCustomer` (`register_customer` with the trimmed name and phone and the code). A
-   refusal shows its `errors.AMRAP_*` copy and the user stays on the page. A wrong or replaced
-   code gives `AMRAP_REGISTRATION_CLOSED`, which also says to scan the code in the gym. If the
-   account was just created, the page now shows the short form, so a retry needs no new
-   sign-up.
+6. `registerCustomer` (`register_customer` with `p_first_name`, `p_surname` and `p_phone`, all
+   trimmed, and the code). A refusal shows its `errors.AMRAP_*` copy and the user stays on the
+   page. A wrong or replaced code gives `AMRAP_REGISTRATION_CLOSED`, which also says to scan the
+   code in the gym. If the account was just created, the page now shows the short form, so a
+   retry needs no new sign-up.
 7. `refresh()`, then navigate to `/`, which lands on the customer Home.
 
 ## Token refused as issued in the future

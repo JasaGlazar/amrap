@@ -27,10 +27,18 @@ function renderAt(path: string) {
   return router;
 }
 
-type Fields = { name: string; phone: string; email: string; password: string; confirm: string };
+type Fields = {
+  firstName: string;
+  surname: string;
+  phone: string;
+  email: string;
+  password: string;
+  confirm: string;
+};
 
 const valid: Fields = {
-  name: 'Nova Stranka',
+  firstName: 'Nova',
+  surname: 'Stranka',
   phone: '040123456',
   email: 'nova@amrap.local',
   password: 'secret1',
@@ -39,7 +47,8 @@ const valid: Fields = {
 
 async function fillFull(fields: Partial<Fields> = {}) {
   const all = { ...valid, ...fields };
-  await userEvent.type(await screen.findByLabelText(t.register.name), all.name);
+  await userEvent.type(await screen.findByLabelText(t.register.firstName), all.firstName);
+  await userEvent.type(screen.getByLabelText(t.register.surname), all.surname);
   await userEvent.type(screen.getByLabelText(t.register.phone), all.phone);
   await userEvent.type(screen.getByLabelText(t.register.email), all.email);
   await userEvent.type(screen.getByLabelText(t.register.password), all.password);
@@ -94,12 +103,13 @@ describe('registration without a code', () => {
 });
 
 describe('registration while signed out', () => {
-  it('asks for name, phone, email, password and the password again, all required', async () => {
+  it('asks for first name, surname, phone, email, password and the password again, all required', async () => {
     renderAt(PATH);
     await screen.findByRole('heading', { name: t.register.title });
     expect(screen.getByText(t.register.intro)).toBeInTheDocument();
     const labels = [
-      t.register.name,
+      t.register.firstName,
+      t.register.surname,
       t.register.phone,
       t.register.email,
       t.register.password,
@@ -108,21 +118,33 @@ describe('registration while signed out', () => {
     for (const label of labels) expect(screen.getByLabelText(label)).toBeRequired();
   });
 
-  it('gives the phone field the phone keyboard and both fields autofill hints', async () => {
+  it('gives the phone field the phone keyboard and the name fields autofill hints', async () => {
     renderAt(PATH);
     const phone = await screen.findByLabelText(t.register.phone);
     expect(phone).toHaveAttribute('type', 'tel');
     expect(phone).toHaveAttribute('autocomplete', 'tel');
-    expect(screen.getByLabelText(t.register.name)).toHaveAttribute('autocomplete', 'name');
+    expect(screen.getByLabelText(t.register.firstName)).toHaveAttribute(
+      'autocomplete',
+      'given-name',
+    );
+    expect(screen.getByLabelText(t.register.surname)).toHaveAttribute(
+      'autocomplete',
+      'family-name',
+    );
   });
 
   it.each([
     ['a password under 6 characters', { password: 'abc12', confirm: 'abc12' }, 'passwordTooShort'],
     ['passwords that differ', { confirm: 'secret2' }, 'passwordMismatch'],
-    ['a name under 2 characters', { name: 'A' }, 'nameLength'],
-    ['a name of only spaces', { name: '    ' }, 'nameLength'],
-    ['a name over 80 characters', { name: 'A'.repeat(81) }, 'nameLength'],
-    ['a name under 2 characters once trimmed', { name: '  A  ' }, 'nameLength'],
+    ['a first name of only spaces', { firstName: '    ' }, 'firstNameLength'],
+    ['a first name over 40 characters', { firstName: 'A'.repeat(41) }, 'firstNameLength'],
+    [
+      'a first name over 40 characters once trimmed',
+      { firstName: ` ${'A'.repeat(41)} ` },
+      'firstNameLength',
+    ],
+    ['a surname of only spaces', { surname: '    ' }, 'surnameLength'],
+    ['a surname over 40 characters', { surname: 'A'.repeat(41) }, 'surnameLength'],
     ['a phone under 6 characters', { phone: '12345' }, 'phoneLength'],
     ['a phone of only spaces', { phone: '        ' }, 'phoneLength'],
     ['a phone under 6 characters once trimmed', { phone: '  12345  ' }, 'phoneLength'],
@@ -135,39 +157,55 @@ describe('registration while signed out', () => {
     expect(fakeSupabase.rpc).not.toHaveBeenCalled();
   });
 
-  it('accepts a name of 80 and a phone of 30 characters', async () => {
+  it('accepts names of 1 and 40 characters and a phone of 30', async () => {
     signUpCreatesSession();
     renderAt(PATH);
-    await fillFull({ name: 'A'.repeat(80), phone: '1'.repeat(30) });
+    await fillFull({ firstName: 'A', surname: 'B'.repeat(40), phone: '1'.repeat(30) });
     await screen.findByRole('heading', { name: t.nav.home });
     expect(fakeSupabase.rpc).toHaveBeenCalledWith('register_customer', {
-      p_name: 'A'.repeat(80),
+      p_first_name: 'A',
+      p_surname: 'B'.repeat(40),
       p_phone: '1'.repeat(30),
       p_code: CODE,
     });
   });
 
-  it('checks the upper bounds on the trimmed name and phone', async () => {
+  it('checks the upper bounds on the trimmed names and phone', async () => {
     signUpCreatesSession();
     renderAt(PATH);
-    await fillFull({ name: `  ${'A'.repeat(80)}  `, phone: `  ${'1'.repeat(30)}  ` });
+    await fillFull({
+      firstName: `  ${'A'.repeat(40)}  `,
+      surname: `  ${'B'.repeat(40)}  `,
+      phone: `  ${'1'.repeat(30)}  `,
+    });
     await screen.findByRole('heading', { name: t.nav.home });
     expect(registerCalls()).toEqual([
-      ['register_customer', { p_name: 'A'.repeat(80), p_phone: '1'.repeat(30), p_code: CODE }],
+      [
+        'register_customer',
+        {
+          p_first_name: 'A'.repeat(40),
+          p_surname: 'B'.repeat(40),
+          p_phone: '1'.repeat(30),
+          p_code: CODE,
+        },
+      ],
     ]);
   });
 
   it('signs up, registers with the trimmed fields and the code, and lands on the customer home', async () => {
     signUpCreatesSession();
     const router = renderAt(PATH);
-    await fillFull({ name: '  Nova Stranka  ', phone: ' 040 123 456 ' });
+    await fillFull({ firstName: '  Nova  ', surname: '  Stranka  ', phone: ' 040 123 456 ' });
     await screen.findByRole('heading', { name: t.nav.home });
     expect(fakeSupabase.auth.signUp).toHaveBeenCalledWith({
       email: valid.email,
       password: valid.password,
     });
     expect(registerCalls()).toEqual([
-      ['register_customer', { p_name: 'Nova Stranka', p_phone: '040 123 456', p_code: CODE }],
+      [
+        'register_customer',
+        { p_first_name: 'Nova', p_surname: 'Stranka', p_phone: '040 123 456', p_code: CODE },
+      ],
     ]);
     expect(router.state.location.pathname).toBe('/c');
   });
@@ -273,17 +311,18 @@ describe('registration when the customer lookup fails', () => {
     db.customersError = { message: 'FetchError: network down' };
     const router = renderAt(PATH);
     await screen.findByRole('heading', { name: t.lookupFailed.title });
-    expect(screen.queryByLabelText(t.register.name)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(t.register.firstName)).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/registracija');
   });
 });
 
 describe('registration while signed in', () => {
-  it('finishes the registration of an account without a record with name and phone only', async () => {
+  it('finishes the registration of an account without a record with names and phone only', async () => {
     resetFake({ session: makeSession('user-new') });
     db.registrationCode = CODE;
     const router = renderAt(PATH);
-    await userEvent.type(await screen.findByLabelText(t.register.name), ' Nova ');
+    await userEvent.type(await screen.findByLabelText(t.register.firstName), ' Nova ');
+    await userEvent.type(screen.getByLabelText(t.register.surname), ' Stranka ');
     await userEvent.type(screen.getByLabelText(t.register.phone), '040123456');
     expect(screen.queryByLabelText(t.register.email)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(t.register.password)).not.toBeInTheDocument();
@@ -292,15 +331,19 @@ describe('registration while signed in', () => {
     await screen.findByRole('heading', { name: t.nav.home });
     expect(fakeSupabase.auth.signUp).not.toHaveBeenCalled();
     expect(registerCalls()).toEqual([
-      ['register_customer', { p_name: 'Nova', p_phone: '040123456', p_code: CODE }],
+      [
+        'register_customer',
+        { p_first_name: 'Nova', p_surname: 'Stranka', p_phone: '040123456', p_code: CODE },
+      ],
     ]);
     expect(router.state.location.pathname).toBe('/c');
   });
 
-  it('checks name and phone before the request', async () => {
+  it('checks names and phone before the request', async () => {
     resetFake({ session: makeSession('user-new') });
     renderAt(PATH);
-    await userEvent.type(await screen.findByLabelText(t.register.name), 'Nova');
+    await userEvent.type(await screen.findByLabelText(t.register.firstName), 'Nova');
+    await userEvent.type(screen.getByLabelText(t.register.surname), 'Stranka');
     await userEvent.type(screen.getByLabelText(t.register.phone), '123');
     await userEvent.click(screen.getByRole('button', { name: t.register.finish }));
     expect(await screen.findByRole('alert')).toHaveTextContent(t.register.phoneLength);

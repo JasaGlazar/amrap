@@ -1,6 +1,6 @@
 import { runAction, type ActionResult, type Client } from './client';
 
-export type Registration = { name: string; phone: string; code: string };
+export type Registration = { firstName: string; surname: string; phone: string; code: string };
 
 export function registerCustomer(
   client: Client,
@@ -8,7 +8,8 @@ export function registerCustomer(
 ): Promise<ActionResult<string>> {
   return runAction(async () => {
     const { data, error } = await client.rpc('register_customer', {
-      p_name: input.name.trim(),
+      p_first_name: input.firstName.trim(),
+      p_surname: input.surname.trim(),
       p_phone: input.phone.trim(),
       p_code: input.code,
     });

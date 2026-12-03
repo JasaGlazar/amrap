@@ -1,3 +1,5 @@
+import { compareCustomers } from '../lib/customerOrder';
+import type { TablesInsert } from '../lib/database.types';
 import { runAction, type ActionResult, type Client } from './client';
 
 export type InviteStatus = 'linked' | 'pending' | 'none';
@@ -5,6 +7,8 @@ export type InviteStatus = 'linked' | 'pending' | 'none';
 export type Customer = {
   id: string;
   name: string;
+  firstName: string;
+  surname: string;
   phone: string | null;
   email: string | null;
   linked: boolean;
@@ -14,14 +18,21 @@ export type Customer = {
   hasRules: boolean;
 };
 
-export type CustomerFields = { name: string; phone: string | null; email: string | null };
+export type CustomerFields = {
+  firstName: string;
+  surname: string;
+  phone: string | null;
+  email: string | null;
+};
 
 const columns =
-  'id, name, phone, email, auth_user_id, invite_token, invite_expires_at, registered_at, recurring_rules(count)';
+  'id, name, first_name, surname, phone, email, auth_user_id, invite_token, invite_expires_at, registered_at, recurring_rules(count)';
 
 type Row = {
   id: string;
   name: string;
+  first_name: string;
+  surname: string;
   phone: string | null;
   email: string | null;
   auth_user_id: string | null;
@@ -35,6 +46,8 @@ function toCustomer(row: Row): Customer {
   return {
     id: row.id,
     name: row.name,
+    firstName: row.first_name,
+    surname: row.surname,
     phone: row.phone,
     email: row.email,
     linked: row.auth_user_id !== null,
@@ -62,13 +75,9 @@ export function inviteStatus(customer: Customer, now: Date): InviteStatus {
 }
 
 export async function listCustomers(client: Client): Promise<Customer[]> {
-  const { data, error } = await client
-    .from('customers')
-    .select(columns)
-    .eq('role', 'customer')
-    .order('name');
+  const { data, error } = await client.from('customers').select(columns).eq('role', 'customer');
   if (error) throw error;
-  return data.map(toCustomer);
+  return data.map(toCustomer).sort(compareCustomers);
 }
 
 export async function getCustomer(client: Client, id: string): Promise<Customer> {
@@ -87,7 +96,20 @@ export function createCustomer(
   client: Client,
   fields: CustomerFields,
 ): Promise<ActionResult<{ id: string } | null>> {
-  return runAction(() => client.from('customers').insert(fields).select('id').single());
+  // The generated Insert type requires `name`; the trigger builds it from the parts.
+  const row = {
+    first_name: fields.firstName,
+    surname: fields.surname,
+    phone: fields.phone,
+    email: fields.email,
+  } satisfies Omit<TablesInsert<'customers'>, 'name'>;
+  return runAction(() =>
+    client
+      .from('customers')
+      .insert(row as TablesInsert<'customers'>)
+      .select('id')
+      .single(),
+  );
 }
 
 export function updateCustomer(
@@ -95,7 +117,17 @@ export function updateCustomer(
   id: string,
   fields: CustomerFields,
 ): Promise<ActionResult<null>> {
-  return runAction(() => client.from('customers').update(fields).eq('id', id));
+  return runAction(() =>
+    client
+      .from('customers')
+      .update({
+        first_name: fields.firstName,
+        surname: fields.surname,
+        phone: fields.phone,
+        email: fields.email,
+      })
+      .eq('id', id),
+  );
 }
 
 export function createInvite(

@@ -14,6 +14,8 @@ type Props = {
   onCancel?: () => void;
 };
 
+const NAME_MAX = 80;
+
 function orNull(value: string): string | null {
   const trimmed = value.trim();
   return trimmed === '' ? null : trimmed;
@@ -30,7 +32,8 @@ export function CustomerFieldsForm({
   onSubmit,
   onCancel,
 }: Props) {
-  const [name, setName] = useState(initial.name);
+  const [firstName, setFirstName] = useState(initial.firstName);
+  const [surname, setSurname] = useState(initial.surname);
   const [phone, setPhone] = useState(initial.phone ?? '');
   const [email, setEmail] = useState(initial.email ?? '');
   const [starting, setStarting] = useState('');
@@ -40,22 +43,40 @@ export function CustomerFieldsForm({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (name.trim() === '') return setInvalid(t.customers.nameRequired);
+    if (firstName.trim() === '') return setInvalid(t.customers.nameRequired);
+    if (firstName.trim().length > NAME_MAX) return setInvalid(t.customers.firstNameTooLong);
+    if (surname.trim().length > NAME_MAX) return setInvalid(t.customers.surnameTooLong);
     const startingBalance = starting.trim() === '' ? null : Number(starting);
     const unreadable = startingInput.current?.validity.badInput === true;
     if (unreadable || (startingBalance !== null && !Number.isInteger(startingBalance))) {
       return setInvalid(t.customers.startingInvalid);
     }
     setInvalid(null);
-    onSubmit({ name: name.trim(), phone: orNull(phone), email: orNull(email) }, startingBalance);
+    onSubmit(
+      {
+        firstName: firstName.trim(),
+        surname: surname.trim(),
+        phone: orNull(phone),
+        email: orNull(email),
+      },
+      startingBalance,
+    );
   }
 
   return (
     <form className="form card" onSubmit={submit} aria-label={title}>
       <Heading>{title}</Heading>
       <label>
-        {t.customers.name}
-        <input autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
+        {t.customers.firstName}
+        <input
+          autoComplete="off"
+          value={firstName}
+          onChange={(e) => setFirstName(e.target.value)}
+        />
+      </label>
+      <label>
+        {t.customers.surname}
+        <input autoComplete="off" value={surname} onChange={(e) => setSurname(e.target.value)} />
       </label>
       <label>
         {t.customers.phone}

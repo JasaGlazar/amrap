@@ -3,7 +3,8 @@ import { sl } from '../src/i18n/sl';
 import { expect, signIn, test, TRAINER, type Registrant } from './fixtures';
 
 async function submitRegistration(page: Page, who: Registrant): Promise<void> {
-  await page.getByLabel(sl.register.name).fill(who.name);
+  await page.getByLabel(sl.register.firstName, { exact: true }).fill(who.firstName);
+  await page.getByLabel(sl.register.surname).fill(who.surname);
   await page.getByLabel(sl.register.phone).fill(who.phone);
   await page.getByLabel(sl.register.email).fill(who.email);
   await page.getByLabel(sl.register.password, { exact: true }).fill(who.password);
