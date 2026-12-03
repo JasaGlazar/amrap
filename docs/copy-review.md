@@ -55,6 +55,7 @@ is a question below.
 | `settings.templateLine` (removed) | {weekday} ob {time} · {minutes} min · {places} | `settings.slotDetails` ({minutes} min · {places}) under a day heading, `settings.timeRange` in the week grid | Stage 9 (issue #16): the list of lowercase lines became day groups on a phone and a week grid from 768 px; the day is now the heading |
 | `slot.duration` + `trainer.timeRange` | {minutes} min (under the start) | `slot.timeRange` {from}–{to} in place of the start | The owner asked for a session's time as from–to, not start and duration; one key for a session's from–to (the Urnik blocks keep `settings.timeRange`) |
 | `invite.intro` | Z računom boste lahko rezervirali termine in spremljali svoje kredite. | Z računom boste videli svoje termine in kredite. | Customers do not book in the first release (ADR 0018) |
+| `register.intro` | Ustvarite račun. Termine vam nato dodeli trener. | Ustvarite račun za ogled terminov in kreditov. | Issue #36: neprijavljen obiskovalec ne more prebrati nastavitve rezervacij, zato besedilo velja v obeh stanjih |
 | `settings.active` | Aktiven (stranke ga vidijo in rezervirajo) | Aktiven (v urniku) | Customers do not book in the first release (ADR 0018) |
 | `pushToggle.trainerHint` | Obvestila o rezervacijah in odpovedih strank. | Obvestila o odpovedih strank in obnovljenih terminih. | Customers do not book in the first release (ADR 0018); the trainer is told about cancels and restored appointments |
 | `install.iosWhyTrainer` | … obvestila o rezervacijah in odpovedih strank … | … obvestila o odpovedih strank in obnovljenih terminih … | Customers do not book in the first release (ADR 0018); same wording as `pushToggle.trainerHint` |
@@ -113,7 +114,7 @@ is a question below.
 | Ključ | Besedilo | Vprašanje |
 |---|---|---|
 | `register.title` | Registracija | Novo: naslov strani, ki se odpre s QR kodo v telovadnici. |
-| `register.intro` | Ustvarite račun. Termine vam nato dodeli trener. | Novo: uvod nad obrazcem za nov račun. |
+| `register.intro` | Ustvarite račun za ogled terminov in kreditov. | Novo: uvod nad obrazcem za nov račun. Nevtralno, ker neprijavljen obiskovalec ne more prebrati nastavitev (rezervacije strank so lahko vklopljene ali izklopljene). |
 | `register.finishIntro` | Vpišite ime in telefon, da dokončate registracijo. | Novo: uvod, ko je oseba že prijavljena, a registracije še ni dokončala (npr. zaprla je brskalnik med registracijo). |
 | `register.noCode` | Za registracijo skenirajte QR kodo v telovadnici. | Novo: oseba to vidi, če odpre stran brez kode v povezavi. Obrazca takrat ni. |
 | `register.name` | Ime in priimek | Novo, enako kot pri trenerjevem obrazcu za stranko. |
@@ -205,7 +206,8 @@ is a question below.
 | `customer.nextLabel` | Naslednji termin |  |
 | `customer.upcomingTitle` | Prihajajoči termini |  |
 | `customer.noUpcoming` | Ni prihajajočih terminov. |  |
-| `customer.noAppointmentsYet` | Trener vam bo dodelil termine. Videli jih boste tukaj. | Novo: namesto »Ni prihajajočih terminov.«, dokler stranka nima nobenega termina (na primer takoj po registraciji s QR kodo). |
+| `customer.noAppointmentsYet` | Trener vam bo dodelil termine. Videli jih boste tukaj. | Novo: namesto »Ni prihajajočih terminov.«, dokler stranka nima nobenega termina (na primer takoj po registraciji s QR kodo). Velja, ko so rezervacije strank izklopljene. |
+| `customer.noAppointmentsYetBookable` | Nimate še terminov. Prost termin rezervirajte v koledarju. | Novo: enako mesto kot zgoraj, ko so rezervacije strank vklopljene. |
 | `customer.cancelledTitle` | Odpovedani termini | Novo: seznam brezplačno odpovedanih terminov, ki jih stranka še lahko razveljavi. |
 | `customer.undo` | Razveljavi odpoved | Novo: gumb ob odpovedanem terminu; termin je spet rezerviran. |
 | `customer.restored` | Termin je spet rezerviran. | Novo: sporočilo po uspešni razveljavitvi. |

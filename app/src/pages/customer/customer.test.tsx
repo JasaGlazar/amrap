@@ -520,9 +520,20 @@ describe('home', () => {
     expect(screen.queryByText(t.customer.debt)).not.toBeInTheDocument();
   });
 
-  it('says the trainer will assign sessions while there are no appointments yet', async () => {
+  it('says the trainer will assign sessions while there are no appointments yet and booking is off', async () => {
+    db.settings.customer_booking_enabled = false;
     renderAt('/c');
     expect(await screen.findByText(t.customer.noAppointmentsYet)).toBeVisible();
+    expect(screen.queryByText(t.customer.noAppointmentsYetBookable)).not.toBeInTheDocument();
+    expect(screen.queryByText(t.customer.noUpcoming)).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: t.pushToggle.title })).toBeVisible();
+  });
+
+  it('points to the calendar while there are no appointments yet and booking is on', async () => {
+    db.settings.customer_booking_enabled = true;
+    renderAt('/c');
+    expect(await screen.findByText(t.customer.noAppointmentsYetBookable)).toBeVisible();
+    expect(screen.queryByText(t.customer.noAppointmentsYet)).not.toBeInTheDocument();
     expect(screen.queryByText(t.customer.noUpcoming)).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: t.pushToggle.title })).toBeVisible();
   });

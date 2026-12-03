@@ -50,7 +50,7 @@ export const sl = {
   },
   register: {
     title: 'Registracija',
-    intro: 'Ustvarite račun. Termine vam nato dodeli trener.',
+    intro: 'Ustvarite račun za ogled terminov in kreditov.',
     finishIntro: 'Vpišite ime in telefon, da dokončate registracijo.',
     noCode: 'Za registracijo skenirajte QR kodo v telovadnici.',
     name: 'Ime in priimek',
@@ -95,6 +95,7 @@ export const sl = {
     upcomingTitle: 'Prihajajoči termini',
     noUpcoming: 'Ni prihajajočih terminov.',
     noAppointmentsYet: 'Trener vam bo dodelil termine. Videli jih boste tukaj.',
+    noAppointmentsYetBookable: 'Nimate še terminov. Prost termin rezervirajte v koledarju.',
     cancelledTitle: 'Odpovedani termini',
     undo: 'Razveljavi odpoved',
     restored: 'Termin je spet rezerviran.',
