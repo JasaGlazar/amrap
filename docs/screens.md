@@ -385,8 +385,7 @@ customer list, the ad-hoc form's customer field and **Dodaj stranko** on an occu
   width. The 80 is wider than registration's 40 on purpose: the old forms allowed up to 80, and
   the old trainer form had no maximum at all, so a row can hold a longer part, which the edit
   form asks to shorten ([ADR 0024](adr/0024-customers-have-a-first-name-and-a-surname.md)).
-  Phone and email (empty becomes
-  null), and an optional starting balance from the paper sheet (`customers.startingBalance`, a
+  Phone and email (empty becomes null), and an optional starting balance from the paper sheet (`customers.startingBalance`, a
   whole number that may be negative, else `customers.startingInvalid`; nothing is created then).
   A value the browser cannot read as a number (`validity.badInput`, for example `2,5` or `3-`
   typed on a phone keyboard, which reaches the app as an empty value) is rejected the same way
@@ -460,9 +459,8 @@ customer list, the ad-hoc form's customer field and **Dodaj stranko** on an occu
   invite on this page. The procedure is runbook "Re-link a customer" (ADR 0007).
 - **Podatki:** phone and email as text (`customerDetail.notGiven` when empty; the name is the
   title). **Uredi podatke** at the right of the heading opens the form ([on
-  demand](#forms-on-demand)) with first name, surname, phone and email filled in; **Shrani** updates the
-  record through RLS (`first_name` and `surname`; the database rebuilds `name`), closes the form
-  and shows `customerDetail.saved`; an error stays in the form.
+  demand](#forms-on-demand)) with first name, surname, phone and email filled in; **Shrani** updates the record through
+  RLS (`first_name` and `surname`; the database rebuilds `name`), closes the form and shows `customerDetail.saved`; an error stays in the form.
 - **Izbriši stranko:** a secondary button under the details, shown only once the page has
   loaded and the record has no appointments (upcoming and history together hold every
   status), no ledger rows and no recurring rules, active or not. A tap opens the confirmation

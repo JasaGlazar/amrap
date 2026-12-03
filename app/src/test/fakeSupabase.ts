@@ -275,19 +275,22 @@ function makeQuery(table: string): Query {
     const target = writableRows(table);
     const matches = () => target.filter((row) => predicates.every((predicate) => predicate(row)));
     if (write.kind === 'insert') {
-      written = write.rows.map((values) => ({
+      const inserted = write.rows.map((values) => ({
         id: `${table}-${nextId++}`,
         ...insertDefaults[table],
         ...values,
       }));
-      if (table === 'customers') written = written.map((row) => syncedCustomer(row, null));
+      written = table === 'customers' ? inserted.map((row) => syncedCustomer(row, null)) : inserted;
       target.push(...written);
     } else if (write.kind === 'update') {
-      written = matches();
-      for (const row of written) {
-        const draft = { ...row, ...write.values };
-        Object.assign(row, table === 'customers' ? syncedCustomer(draft, row) : draft);
-      }
+      const changing = matches();
+      const values = write.values;
+      const drafts = changing.map((row) => {
+        const draft = { ...row, ...values };
+        return table === 'customers' ? syncedCustomer(draft, row) : draft;
+      });
+      changing.forEach((row, index) => Object.assign(row, drafts[index]));
+      written = changing;
     } else {
       written = matches();
       for (const row of written) target.splice(target.indexOf(row), 1);

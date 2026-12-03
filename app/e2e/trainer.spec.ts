@@ -73,7 +73,7 @@ test('the trainer adds a customer with a first name and a surname, edits the sur
   page,
   admin,
 }) => {
-  const surname = randomUUID().slice(0, 8);
+  const surname = `s${randomUUID().slice(0, 8)}`;
   const shown = `E2E ${surname}`;
   let createdId: string | null = null;
   await signIn(page, TRAINER);
@@ -91,7 +91,7 @@ test('the trainer adds a customer with a first name and a surname, edits the sur
     createdId = created.data?.id ?? null;
 
     await page.goto('/t/stranke');
-    await page.getByLabel(sl.customers.search).fill(surname);
+    await page.getByLabel(sl.customers.search).fill(shown);
     const link = page
       .getByRole('region', { name: sl.customers.listTitle })
       .getByRole('link', { name: shown });

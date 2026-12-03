@@ -47,10 +47,9 @@ functions and never build queries themselves. RLS and the RPCs ([schema.md](sche
 | `liveCountBetween(client, from, to, now)` | `appointments` | the number of live (`booked` or `charged`) appointments overlapping `[from, to)` that have not ended: `starts_at < to` and `ends_at` after both `from` and `now` |
 | `hasPushSubscription(client, endpoint, userId)` | `push_subscriptions` | whether a row with that endpoint belongs to `userId` (the signed-in auth user); filtered by `user_id` because the trainer's RLS policy returns every user's rows |
 
-A `Customer` from `listCustomers` and `getCustomer` (one select for both) carries `id`, `name` (the shown
-name), `firstName`, `surname`, `phone`, `email`, `linked`, `inviteToken`, `inviteExpiresAt`,
-`registeredAt` (`Date`, null for a record the trainer created) and `hasRules` (whether the customer has any recurring rule,
-active or stopped). `hasRules` comes from the embedded count `recurring_rules(count)`, which
+A `Customer` from `listCustomers` and `getCustomer` (one select for both) carries `id`, `name` (the shown name), `firstName`, `surname`, `phone`, `email`, `linked`,
+`inviteToken`, `inviteExpiresAt`, `registeredAt` (`Date`, null for a record the trainer
+created) and `hasRules` (whether the customer has any recurring rule, active or stopped). `hasRules` comes from the embedded count `recurring_rules(count)`, which
 PostgREST answers as `"recurring_rules": [{ "count": 0 }]` (an array with one object).
 
 `inviteStatus(customer, now)` derives a customer's invite status: `linked` (an auth user is

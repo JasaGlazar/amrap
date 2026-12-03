@@ -48,8 +48,8 @@ database changes under it.
   "van Dijk") is split wrongly until the trainer corrects the parts in the next release's form.
 - A direct write that leaves a blank name now fails with `AMRAP_INVALID_ARGUMENT` instead of
   being stored. The app's form and both registration forms already refuse a blank name.
-- Old paths can store parts that the new RPC's rules refuse. The old RPC and the trainer's form
-  accept a name of up to 80 characters, so `first_name` can have up to 79 characters, and a
+- Old paths can store parts that the new RPC's rules refuse. The old RPC accepts a name of up to
+  80 characters, so `first_name` can have up to 79 characters, and a
   one-word name gives `surname = ''`. The new RPC wants each part 1 to 40 characters. The
   release 2 edit form must therefore accept existing rows as they are.
 - The old trainer form had no maximum length, so a row the trainer made can hold a part longer
