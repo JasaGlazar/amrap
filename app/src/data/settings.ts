@@ -24,3 +24,12 @@ export async function getSettings(client: Client): Promise<GymSettings> {
 export function setLateCancelHours(client: Client, hours: number): Promise<ActionResult<null>> {
   return runAction(() => client.from('settings').update({ late_cancel_hours: hours }).eq('id', 1));
 }
+
+export function setCustomerBookingEnabled(
+  client: Client,
+  enabled: boolean,
+): Promise<ActionResult<null>> {
+  return runAction(() =>
+    client.from('settings').update({ customer_booking_enabled: enabled }).eq('id', 1),
+  );
+}

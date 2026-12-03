@@ -298,6 +298,8 @@ export const sl = {
     cutoffTitle: 'Rok za brezplačno odpoved',
     cutoffHours: 'Ur pred začetkom',
     cutoffInvalid: 'Vpišite celo število ur, 0 ali več.',
+    customerBooking: 'Stranke lahko same rezervirajo termine',
+    customerBookingHint: 'Ko je izklopljeno, termine dodeljuje samo trener.',
     blockedTitle: 'Zaprta obdobja',
     noBlocked: 'Ni prihajajočih zaprtih obdobij.',
     blockedLine: '{from} – {to}',

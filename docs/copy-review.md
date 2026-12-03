@@ -448,6 +448,8 @@ is a question below.
 | `settings.cutoffTitle` | Rok za brezplačno odpoved |  |
 | `settings.cutoffHours` | Ur pred začetkom | Oznaka polja: »Ur pred začetkom« razumljiva? |
 | `settings.cutoffInvalid` | Vpišite celo število ur, 0 ali več. |  |
+| `settings.customerBooking` | Stranke lahko same rezervirajo termine | Novo: stikalo na zavihku Odpoved. Ko je vklopljeno, stranke rezervirajo same v koledarju. |
+| `settings.customerBookingHint` | Ko je izklopljeno, termine dodeljuje samo trener. | Novo: pojasnilo pod stikalom. |
 | `settings.blockedTitle` | Zaprta obdobja |  |
 | `settings.noBlocked` | Ni prihajajočih zaprtih obdobij. |  |
 | `settings.blockedLine` | {from} – {to} |  |

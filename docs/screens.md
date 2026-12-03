@@ -554,6 +554,12 @@ are matched to appointments by customer id. Load failures show `common.loadFaile
 - **Rok za brezplačno odpoved** (tab **Odpoved**): `settings.late_cancel_hours`, a whole number of hours, 0 or
   more (`settings.cutoffInvalid`). It applies to every later cancel and to the customers'
   cancel dialog.
+- **Stranke lahko same rezervirajo termine** (`settings.customerBooking`, same tab **Odpoved**,
+  under the cutoff form): a checkbox for `settings.customer_booking_enabled`, with the hint
+  `settings.customerBookingHint`. It saves at once when the trainer taps it, and shows
+  `settings.saved` or the error. While it saves, it ignores taps. The box shows the stored value
+  after each reload, so a failed save leaves the old value. The row is at least 44 px high. The
+  customer calendar offers booking only while it is on ([above](#customer-booking-switch)).
 - **Zaprta obdobja** (tab **Zaprta obdobja**): upcoming blocked periods with their range and reason, each with
   **Uredi** and **Izbriši** (deletes at once) on one line at the right; the text wraps.
   **Novo zaprto obdobje** at the right of the section heading opens the same form empty
