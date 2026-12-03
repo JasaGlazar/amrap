@@ -53,7 +53,7 @@ A person who trains at the gym, or the trainer. May or may not have an app accou
 |---|---|---|
 | `id` | uuid | PK |
 | `name` | text | not null; the shown name, always `first_name` and `surname` joined ([Names](#names)) |
-| `first_name` | text | not null, default `''`; never blank once written ([Names](#names)) |
+| `first_name` | text | not null, default `''`; never blank after a write that recomputes the parts ([Names](#names)) |
 | `surname` | text | not null, default `''`; `''` for a one-word name |
 | `phone` | text | |
 | `email` | text | contact only; not proof of identity (ADR 0006) |
@@ -74,6 +74,8 @@ The split rule, in `public.split_customer_name(p_name text, out first_name text,
 text)`:
 
 1. Replace every run of spaces, tabs, CR and LF with one space, then trim spaces at both ends.
+   Only these four characters count as blanks. Any other character, for example a non-breaking
+   space (U+00A0), is part of a word.
 2. If no space is left, the whole text is `first_name` and `surname` is `''`.
 3. Otherwise everything before the last space is `first_name`, and the last word is `surname`.
 
@@ -100,8 +102,13 @@ The before trigger `customers_sync_name` (`sync_customer_name()`) keeps the thre
 
 The migration backfilled every row, the trainer's too, with the split rule before it created
 the trigger, and rewrote `name` as the joined parts. An existing name with extra spaces lost
-them. The backfill raises nothing, so a blank legacy name would keep a blank `first_name` until
-that row's name changes.
+them. The backfill raises nothing, so a blank legacy name keeps a blank `first_name`. An update of
+other columns on such a row (an invite, its accept, a relink) still succeeds, because it does
+not recompute the parts. An update of its name or parts must give a first name.
+
+No pgTAP test covers the backfill: the seeds load after the migrations, so in tests the
+backfill runs on an empty table. It is checked by reading the migration and by an owner
+preview of the live data before the merge.
 
 Invite status is derived, not stored: **linked** when `auth_user_id` is not null, **pending**
 when `invite_token` is not null and `invite_expires_at > now()`, otherwise **none**.

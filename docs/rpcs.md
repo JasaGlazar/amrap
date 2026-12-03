@@ -357,9 +357,10 @@ the wrong one. Neither form has argument defaults.
 - **Side effects:** inserts one `customers` row with `role = 'customer'` (always; nothing the
   caller passes changes it), the trimmed name and phone (the four-argument form inserts
   `first_name` and `surname`; the three-argument form inserts `name`; the trigger
-  `customers_sync_name` fills the other columns, see [schema.md](schema.md#names)), `email` from `auth.users` for the
-  caller, `auth_user_id = auth.uid()` and `registered_at = now()`. Returns its id. The email is
-  not confirmed and stays contact data only (ADR 0006). The trainer is notified
+  `customers_sync_name` fills the other columns, see [schema.md](schema.md#names)), `email`
+  from `auth.users` for the caller, `auth_user_id = auth.uid()` and `registered_at = now()`.
+  Returns its id. The email is not confirmed and stays contact data only (ADR 0006). The
+  trainer is notified
   (`customer_registered`) by trigger and best effort
   ([notifications.md](notifications.md#event-notifications)).
 - **Diagram:** [architecture/auth-invite-flow.md](architecture/auth-invite-flow.md#registration-with-the-gym-code).

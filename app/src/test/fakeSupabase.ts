@@ -121,10 +121,7 @@ export function makeSession(userId: string): Session {
 
 // The database's split_customer_name() rule: the last word is the surname.
 function splitName(name: string): { first_name: string; surname: string } {
-  const words = name
-    .trim()
-    .split(/\s+/)
-    .filter((word) => word !== '');
+  const words = name.split(/[ \t\r\n]+/).filter((word) => word !== '');
   if (words.length < 2) return { first_name: words.join(''), surname: '' };
   return { first_name: words.slice(0, -1).join(' '), surname: words[words.length - 1] };
 }

@@ -3,7 +3,7 @@
 -- (issue #37, ADR 0024).
 begin;
 
-select plan(42);
+select plan(44);
 
 -- Fixtures ---------------------------------------------------------------------------------
 
@@ -68,12 +68,8 @@ select results_eq($$select * from public.split_customer_name('   ')$$,
 select results_eq($$select * from public.split_customer_name(null)$$,
   $$values (null::text, null::text)$$, 'null gives two null parts');
 
--- Every row, also the trainer's and the seeded ones ----------------------------------------
+-- The joined-name invariant over every row in the database --------------------------------
 
-select is_empty(
-  $$select c.id from public.customers c, public.split_customer_name(c.name) s
-    where c.first_name is distinct from s.first_name or c.surname is distinct from s.surname$$,
-  'every row holds the parts split from its name');
 select is_empty(
   $$select c.id from public.customers c
     where c.name is distinct from c.first_name || case when c.surname = '' then '' else ' ' || c.surname end$$,
@@ -194,19 +190,44 @@ select results_eq(
   $$values ('Maja'::text, 'Maja'::text, ''::text)$$,
   'clearing the surname leaves name without a trailing space');
 
-update public.customers set name = 'Maja Zupan', phone = '041000000' where id = (select id from fx where key = 'old_app');
+-- Parts that splitting the name would not give back: a two-word surname.
+update public.customers set first_name = 'Ana', surname = 'van der Berg'
+  where id = (select id from fx where key = 'old_app');
 update public.customers set phone = '041999999' where id = (select id from fx where key = 'old_app');
 select results_eq(
   $$select name, first_name, surname from public.customers where id = (select id from fx where key = 'old_app')$$,
-  $$values ('Maja Zupan'::text, 'Maja'::text, 'Zupan'::text)$$,
-  'an update of other columns leaves the three name columns as they were');
+  $$values ('Ana van der Berg'::text, 'Ana'::text, 'van der Berg'::text)$$,
+  'an update of other columns keeps parts that a split of name would not give');
 
-update public.customers set name = 'Maja Zupan', phone = '041111111' where id = (select id from fx where key = 'old_app');
+update public.customers set name = 'Ana van der Berg', phone = '041111111'
+  where id = (select id from fx where key = 'old_app');
 select results_eq(
   $$select name, first_name, surname from public.customers where id = (select id from fx where key = 'old_app')$$,
-  $$values ('Maja Zupan'::text, 'Maja'::text, 'Zupan'::text)$$,
-  'resending an unchanged name (the old app edit form) keeps the parts');
+  $$values ('Ana van der Berg'::text, 'Ana'::text, 'van der Berg'::text)$$,
+  'resending an unchanged name (the old app edit form) keeps parts that a split would not give');
 select tests.clear_authentication();
+
+-- A legacy row with a blank name (from before the trigger) ---------------------------------
+
+alter table public.customers disable trigger customers_sync_name;
+with c as (insert into public.customers (name) values ('') returning id)
+  insert into fx select 'legacy_blank', id from c;
+alter table public.customers enable trigger customers_sync_name;
+insert into fx values ('legacy_user', tests.create_user('names-legacy@test.local'));
+
+select lives_ok(
+  $$update public.customers
+    set invite_token = 'names-legacy-token', invite_expires_at = now() + interval '7 days',
+        auth_user_id = (select id from fx where key = 'legacy_user')
+    where id = (select id from fx where key = 'legacy_blank')$$,
+  'an update of other columns on a legacy blank row (invite, accept, relink) succeeds');
+select results_eq(
+  $$select name, first_name, surname, invite_token from public.customers where id = (select id from fx where key = 'legacy_blank')$$,
+  $$values (''::text, ''::text, ''::text, 'names-legacy-token'::text)$$,
+  'that update was stored and left the blank name columns alone');
+select throws_matching(
+  $$update public.customers set surname = 'Novak' where id = (select id from fx where key = 'legacy_blank')$$,
+  '^AMRAP_INVALID_ARGUMENT:', 'a surname-only update on a legacy blank row is refused');
 
 -- A customer reads their own new columns ---------------------------------------------------
 

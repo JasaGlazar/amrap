@@ -4,7 +4,7 @@
 -- registration_settings is readable by the trainer only.
 begin;
 
-select plan(69);
+select plan(72);
 
 -- Fixtures ---------------------------------------------------------------------------------
 
@@ -16,7 +16,8 @@ insert into fx (key, id) values
   ('user_new', tests.create_user('reg-new@test.local')),
   ('user_second', tests.create_user('reg-second@test.local')),
   ('user_parts', tests.create_user('reg-parts@test.local')),
-  ('user_forty', tests.create_user('reg-forty@test.local'));
+  ('user_forty', tests.create_user('reg-forty@test.local')),
+  ('user_one_char', tests.create_user('reg-one-char@test.local'));
 
 with c as (
   insert into public.customers (name, role, auth_user_id)
@@ -156,6 +157,10 @@ select throws_matching($$select public.register_customer('Nova', null, '04012345
   '^AMRAP_INVALID_ARGUMENT:', 'a null surname is refused');
 select throws_matching($$select public.register_customer('Nova', repeat('b', 41), '040123456', 'gym-code-1234')$$,
   '^AMRAP_INVALID_ARGUMENT:', 'a surname of 41 characters is refused');
+select throws_matching($$select public.register_customer('  ', '  ', '12345', 'gym-code-1234')$$,
+  '^AMRAP_INVALID_ARGUMENT: the first name ', 'with every field invalid, the first name is checked first');
+select throws_matching($$select public.register_customer('Nova', '  ', '12345', 'gym-code-1234')$$,
+  '^AMRAP_INVALID_ARGUMENT: the surname ', 'with surname and phone invalid, the surname is checked before the phone');
 select throws_matching($$select public.register_customer('Nova', 'Stranka', '12345', 'gym-code-1234')$$,
   '^AMRAP_INVALID_ARGUMENT:', 'the four-argument form refuses a phone of 5 characters');
 select throws_matching($$select public.register_customer('Nova', 'Stranka', null, 'gym-code-1234')$$,
@@ -206,6 +211,15 @@ select results_eq(
   $$select first_name, surname from public.customers where id = (select id from registered where key = 'user_forty')$$,
   $$values (repeat('a', 40), repeat('b', 40))$$,
   'a first name and a surname of 40 characters each are accepted');
+
+select tests.authenticate_as((select id from fx where key = 'user_one_char'));
+insert into registered
+  select 'user_one_char', public.register_customer(' A ', ' B ', '040123456', 'gym-code-1234');
+select tests.clear_authentication();
+select results_eq(
+  $$select name, first_name, surname from public.customers where id = (select id from registered where key = 'user_one_char')$$,
+  $$values ('A B'::text, 'A'::text, 'B'::text)$$,
+  'a first name and a surname of 1 character each are accepted');
 
 select tests.authenticate_as((select id from fx where key = 'user_new'));
 select throws_matching($$select public.register_customer('Nova Stranka', '040123456', 'gym-code-1234')$$,

@@ -84,8 +84,9 @@ A person scans the QR code in the gym. The link holds the gym code
 confirmation email), and the app calls `register_customer(name, phone, code)`
 ([rpcs.md](../rpcs.md#register_customer)). The database also has
 `register_customer(first_name, surname, phone, code)` with the same checks; the three-argument
-form is deprecated and goes once the app uses the new form (ADR 0024). The function checks, in this order: a signed-in
-user, the caller not linked yet, the gym code, then name and phone. It then creates the
+form is deprecated and goes once the app uses the new form (ADR 0024). The function checks, in
+this order: a signed-in user, the caller not linked yet, the gym code, then name and phone. It
+then creates the
 customer record linked to the caller. Registration only ever creates the role `customer`. A
 trigger then sends the trainer a push (`customer_registered`, best effort,
 [notifications.md](../notifications.md#event-notifications)).
@@ -124,7 +125,7 @@ sequenceDiagram
     Auth-->>App: session (no email confirmation)
     Note over App,Auth: user_already_exists: sign in with the same email and password instead
     App->>DB: register_customer(name, phone, code)
-    Note over App,DB: deprecated form, register_customer(first_name, surname, phone, code) has the same checks
+    Note over App,DB: this three-argument form is deprecated, register_customer(first_name, surname, phone, code) has the same checks
     alt no signed-in user
         DB-->>App: AMRAP_FORBIDDEN
     else caller already linked (also a second call or a second tab)
