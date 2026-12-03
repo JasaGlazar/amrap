@@ -1,4 +1,5 @@
 import { isNewCustomer, type Customer } from '../data/customers';
+import { compareCustomers } from './customerOrder';
 
 export type SearchableCustomer = Customer & { balance: number };
 
@@ -53,5 +54,5 @@ export function searchCustomers(
 ): SearchableCustomer[] {
   return customers
     .filter((customer) => passes(customer, filter) && matchesCustomer(customer, query))
-    .sort((a, b) => a.name.localeCompare(b.name, 'sl'));
+    .sort(compareCustomers);
 }

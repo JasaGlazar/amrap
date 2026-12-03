@@ -329,14 +329,17 @@ is a question below.
 | Ključ | Besedilo | Vprašanje |
 |---|---|---|
 | `customers.newTitle` | Nova stranka |  |
-| `customers.name` | Ime in priimek |  |
+| `customers.firstName` | Ime | Issue #37: nadomesti `customers.name` (»Ime in priimek«). Obvezno polje. |
+| `customers.surname` | Priimek | Issue #37: novo polje. Lahko je prazno, ker ima stranka lahko samo eno besedo imena. |
 | `customers.phone` | Telefon |  |
 | `customers.email` | E-poštni naslov |  |
 | `customers.create` | Dodaj stranko | Enako besedilo kot gumb pri terminu v koledarju (`trainer.addCustomer`), ki stranko doda v termin. Je to v redu, ali naj bo tukaj »Ustvari stranko«? |
 | `customers.startingBalance` | Začetno stanje kreditov | Spremenjeno (prej »Začetno stanje kreditov (s papirja)«, lastnik je »(s papirja)« odstranil). |
 | `customers.startingHint` | Neobvezno. Pozitivno število doda kredite, negativno vpiše dolg. | Novo. |
 | `customers.startingInvalid` | Začetno stanje mora biti celo število (lahko negativno) ali prazno. | Novo. |
-| `customers.nameRequired` | Vpišite ime. |  |
+| `customers.nameRequired` | Vpišite ime. | Issue #37: velja za polje »Ime«; priimek je lahko prazen. |
+| `customers.firstNameTooLong` | Ime je predolgo (največ 80 znakov). | Issue #37: novo. Presledki na začetku in koncu se ne štejejo. Meja je 80, ker imajo lahko obstoječe stranke dolgo ime brez priimka. |
+| `customers.surnameTooLong` | Priimek je predolg (največ 80 znakov). | Issue #37: novo, enako kot za ime. |
 | `customers.noCustomers` | Ni strank. |  |
 | `customers.listTitle` | Vse stranke |  |
 | `customers.inviteStatus.linked` | Povezan račun | V redu? |

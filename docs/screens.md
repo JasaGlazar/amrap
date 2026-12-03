@@ -174,7 +174,10 @@ buttons; `book()` then fails and the notice line shows `errors.AMRAP_BOOKING_DIS
 ## Trainer screens
 
 The trainer reads every customer's rows (RLS `for all`); names come from `listCustomers` and
-are matched to appointments by customer id. Load failures show `common.loadFailed`.
+are matched to appointments by customer id. Everywhere a customer is shown, the shown name
+(`name`, for example »Ana Novak«) is used. Every list of customers the trainer picks from (the
+customer list, the ad-hoc form's customer field and **Dodaj stranko** on an occurrence) uses
+`listCustomers` order: surname, then first name. Load failures show `common.loadFailed`.
 
 ### Today (`/t`)
 
@@ -331,7 +334,11 @@ are matched to appointments by customer id. Load failures show `common.loadFaile
 
 - **Data:** `listCustomers` (customer records only, not the trainer's own row) and
   `allBalances`.
-- **List:** by name in Slovenian order (`localeCompare(…, 'sl')`, so Č follows C); each row
+- **List:** each row shows the name (`name`, for example »Ana Novak«). The list is sorted in the
+  app by surname, then first name, with `Intl.Collator('sl')` (`compareCustomers` in
+  `lib/customerOrder.ts`, so Č follows C and Ž follows Z). A customer with an empty surname is
+  placed by the first name, in the place a surname would take. `listCustomers` has no database
+  order, and the search sorts the same way. Each row
   links to the detail page and shows the balance (red when
   negative; a positive or zero balance is plain ink, so debtors stand out). A tag shows the invite status only while the
   customer has no account (`customers.inviteStatus`: pending = an unexpired token, none); a
@@ -344,7 +351,7 @@ are matched to appointments by customer id. Load failures show `common.loadFaile
   `autoComplete="off"`, filtering the list already loaded as the trainer types
   (`lib/customerSearch.ts`). Case and diacritics are ignored (`normalize('NFD')` without the
   combining marks, and đ as d), so "zupancic" finds "Zupančič". A query of words matches when
-  every word is in the name or the email ("novak ana" finds "Ana Novak"). A query of digits
+  every word is in the name (first name and surname) or the email ("novak ana" finds "Ana Novak", and "ana" or "novak" alone finds her too). A query of digits
   (spaces, `+`, `-`, `/`, `.` and brackets allowed) matches the phone instead, ignoring spaces,
   with `+386` and `00386` read as a leading 0 (only after `+` or `00`, so "386 111" still
   finds "040 386 111" and "386" alone is not every number), so "040111" finds
@@ -371,13 +378,16 @@ are matched to appointments by customer id. Load failures show `common.loadFaile
   field's own replace (for example **Stranke** in the main navigation, or the browser's back
   button to a list that was searched) sets it from the URL.
 - **Nova stranka:** a button at the right of the page title opens, under the title, a form
-  ([on demand](#forms-on-demand)): name (required, `customers.nameRequired`), phone and email (empty becomes
+  ([on demand](#forms-on-demand)): first name **Ime** (required, `customers.nameRequired`) and
+  surname **Priimek** (may be empty), each trimmed and at most 80 characters
+  (`customers.firstNameTooLong`, `customers.surnameTooLong`), stacked on a phone; phone and email (empty becomes
   null), and an optional starting balance from the paper sheet (`customers.startingBalance`, a
   whole number that may be negative, else `customers.startingInvalid`; nothing is created then).
   A value the browser cannot read as a number (`validity.badInput`, for example `2,5` or `3-`
   typed on a phone keyboard, which reaches the app as an empty value) is rejected the same way
   instead of being taken as "no starting balance".
-  Submit inserts the record through RLS (`createCustomer`). A positive starting balance is then
+  Submit inserts the record through RLS (`createCustomer`), writing `first_name` and `surname`;
+  the database builds `name` ([schema.md](schema.md#names)). A positive starting balance is then
   recorded with `top_up`, a negative one with `adjust`, both with the note
   `customerDetail.startingNote`; empty or 0 records nothing. Then the detail page opens. If the
   credit call fails, the detail page still opens (the customer exists once) and its **Krediti**
@@ -445,8 +455,8 @@ are matched to appointments by customer id. Load failures show `common.loadFaile
   invite on this page. The procedure is runbook "Re-link a customer" (ADR 0007).
 - **Podatki:** phone and email as text (`customerDetail.notGiven` when empty; the name is the
   title). **Uredi podatke** at the right of the heading opens the form ([on
-  demand](#forms-on-demand)) with name, phone and email filled in; **Shrani** updates the record
-  through RLS, closes the form and shows `customerDetail.saved`; an error stays in the form.
+  demand](#forms-on-demand)) with first name, surname, phone and email filled in; **Shrani** updates the
+  record through RLS (`first_name` and `surname`; the database rebuilds `name`), closes the form and shows `customerDetail.saved`; an error stays in the form.
 - **Izbriši stranko:** a secondary button under the details, shown only once the page has
   loaded and the record has no appointments (upcoming and history together hold every
   status), no ledger rows and no recurring rules, active or not. A tap opens the confirmation
@@ -789,7 +799,7 @@ How the guards and the auth state work is in [auth.md](auth.md).
     [Colour and themes](#colour-and-themes)); greyed rows use the muted colour, never opacity;
   - inputs are 16 px, so iOS does not zoom on focus; a number that may be negative uses
     `type="number"` without `inputMode="numeric"` (the iOS numeric pad has no minus key);
-    fields the trainer fills in about someone else (customer name, phone, email, credit note,
+    fields the trainer fills in about someone else (customer first name, surname, phone, email, credit note,
     blocked-period reason) have `autoComplete="off"`, best effort: some browsers and password
     managers ignore it;
   - in a row, text wraps anywhere but buttons and amounts never wrap or shrink; a row's

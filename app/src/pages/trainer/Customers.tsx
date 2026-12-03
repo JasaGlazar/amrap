@@ -117,7 +117,7 @@ export function TrainerCustomers() {
           <CustomerFieldsForm
             title={t.customers.newTitle}
             submitLabel={t.customers.create}
-            initial={{ name: '', phone: null, email: null }}
+            initial={{ firstName: '', surname: '', phone: null, email: null }}
             busy={busy}
             error={error}
             withStartingBalance

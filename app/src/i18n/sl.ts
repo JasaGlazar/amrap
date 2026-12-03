@@ -159,7 +159,8 @@ export const sl = {
   },
   customers: {
     newTitle: 'Nova stranka',
-    name: 'Ime in priimek',
+    firstName: 'Ime',
+    surname: 'Priimek',
     phone: 'Telefon',
     email: 'E-poštni naslov',
     create: 'Dodaj stranko',
@@ -167,6 +168,8 @@ export const sl = {
     startingHint: 'Neobvezno. Pozitivno število doda kredite, negativno vpiše dolg.',
     startingInvalid: 'Začetno stanje mora biti celo število (lahko negativno) ali prazno.',
     nameRequired: 'Vpišite ime.',
+    firstNameTooLong: 'Ime je predolgo (največ 80 znakov).',
+    surnameTooLong: 'Priimek je predolg (največ 80 znakov).',
     noCustomers: 'Ni strank.',
     listTitle: 'Vse stranke',
     search: 'Išči stranko',

@@ -174,6 +174,21 @@ function rowsOf(table: string): Row[] | Result {
   throw new Error(`fakeSupabase: unexpected table ${table}`);
 }
 
+// The trigger customers_sync_name: the parts build name, or name is split into the parts.
+function syncCustomerName(row: Row, written: Row) {
+  if ('first_name' in written || 'surname' in written) {
+    const firstName = String(row.first_name ?? '').trim();
+    const surname = String(row.surname ?? '').trim();
+    Object.assign(row, {
+      first_name: firstName,
+      surname,
+      name: surname === '' ? firstName : `${firstName} ${surname}`,
+    });
+  } else if ('name' in written) {
+    Object.assign(row, splitName(String(row.name)));
+  }
+}
+
 const insertDefaults: Record<string, Row> = {
   customers: {
     role: 'customer',
@@ -249,10 +264,19 @@ function makeQuery(table: string): Query {
         ...insertDefaults[table],
         ...values,
       }));
+      if (table === 'customers') {
+        for (const row of written) {
+          const hasParts = String(row.first_name ?? '').trim() !== '';
+          syncCustomerName(row, hasParts ? { first_name: true } : { name: true });
+        }
+      }
       target.push(...written);
     } else if (write.kind === 'update') {
       written = matches();
-      for (const row of written) Object.assign(row, write.values);
+      for (const row of written) {
+        Object.assign(row, write.values);
+        if (table === 'customers') syncCustomerName(row, write.values);
+      }
     } else {
       written = matches();
       for (const row of written) target.splice(target.indexOf(row), 1);

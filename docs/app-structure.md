@@ -19,7 +19,7 @@ screens are in [screens.md](screens.md), sign-in and role gating in [auth.md](au
 | `src/theme/` | The per-device theme preference and applying it to the page ([Theme](#theme)). |
 | `src/push/` | Web push in the browser: `render.ts` (notification copy, used by the service worker), `support.ts`, `browser.ts`, `subscribe.ts` ([notifications.md](notifications.md#subscribing-in-the-app)). |
 | `src/sw.ts` | The service worker: precache, outdated-cache cleanup, `index.html` for navigations, self-update, push and notification click ([notifications.md](notifications.md#service-worker)). Type-checked by `tsconfig.sw.json` with the `WebWorker` lib and left out of `tsconfig.app.json` and `tsconfig.test.json`. |
-| `src/lib/` | `supabase.ts` (the one client; retries a `PGRST303` answer once, [auth.md](auth.md#token-refused-as-issued-in-the-future)), `database.types.ts` (generated), `keepAlive.ts`, `time.ts` ([time.md](time.md)), `customerSearch.ts` (Stranke search and filters, [screens.md](screens.md#customers-tstranke)), `schedule.ts` (template minutes, the week grid's axis and lanes, the overlap check, [time.md](time.md#formatting)), `useMediaQuery.ts` (`useMediaQuery(query)` over `matchMedia`, false where it is missing as in jsdom; `wideScreen` is the 768 px query, `weekGrid` the 1024 px one that switches the trainer Koledar from its day view to its week grid; tests stub `window.matchMedia` to choose a view), `useLoad.ts`, `device.ts` (`deviceEnvironment()`: iOS, Android, standalone; used by push support and the install card). |
+| `src/lib/` | `supabase.ts` (the one client; retries a `PGRST303` answer once, [auth.md](auth.md#token-refused-as-issued-in-the-future)), `database.types.ts` (generated), `keepAlive.ts`, `time.ts` ([time.md](time.md)), `customerSearch.ts` (Stranke search and filters, [screens.md](screens.md#customers-tstranke)), `customerOrder.ts` (`compareCustomers`: surname, then first name, `Intl.Collator('sl')`; used by `listCustomers` and the search), `schedule.ts` (template minutes, the week grid's axis and lanes, the overlap check, [time.md](time.md#formatting)), `useMediaQuery.ts` (`useMediaQuery(query)` over `matchMedia`, false where it is missing as in jsdom; `wideScreen` is the 768 px query, `weekGrid` the 1024 px one that switches the trainer Koledar from its day view to its week grid; tests stub `window.matchMedia` to choose a view), `useLoad.ts`, `device.ts` (`deviceEnvironment()`: iOS, Android, standalone; used by push support and the install card). |
 | `src/test/` | `fakeSupabase.ts`, `fakePush.ts` (a fake `PushPlatform`), `fakeInstall.ts` (a fake `InstallPlatform`, a prompt event, in-memory storage) and the Vitest setup (`setup.ts`: jest-dom matchers; after each test it unmounts, clears `localStorage` and removes `data-theme` from `<html>`). |
 | `src/styles.css` | Plain CSS for the whole app: the two `@font-face` rules ([Font](#font)), the colour tokens and both themes, then the components. |
 | `public/` | The gym logo, the wordmark and the icons cut from it ([Brand assets](#brand-assets)). The SPA fallback is a Worker setting, not a file. |
@@ -180,7 +180,9 @@ vi.mock('./lib/supabase', async () => ({
   them the way PostgREST would (timestamps compared as instants), so a test fails when the
   app selects the wrong rows; an unexpected table throws.
   `insert` (with `.select().single()`), `update` and `delete` with filters change `db.tables`
-  (inserts get an id and the column defaults the app relies on).
+  (inserts get an id and the column defaults the app relies on). A write to `customers` also
+  does what the trigger `customers_sync_name` does: written parts rebuild `name`, and a written
+  `name` is split at the last space.
 - `fakeSupabase.rpc` simulates `book` (inserts a booked appointment and counts it in
   `slot_occupancy` when it has a template), `cancel` (marks it `cancelled`, or
   `cancelled_by_trainer` with a `refund` row when the trainer cancels a charged one, and

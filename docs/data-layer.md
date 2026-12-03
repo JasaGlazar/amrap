@@ -35,7 +35,7 @@ functions and never build queries themselves. RLS and the RPCs ([schema.md](sche
 | `balanceOf(client, customerId)` | `customer_balances` | my row; 0 when there is none |
 | `ledgerOf(client, customerId, from?)` | `credit_transactions` | mine, newest `created_at` first; [paged](#paged-reads) |
 | `allBalances(client)` | `customer_balances` | every row the caller may see (the trainer: all), as a map from customer id to balance |
-| `listCustomers(client)` | `customers` | `role = 'customer'` (not the trainer's own row), by name |
+| `listCustomers(client)` | `customers` | `role = 'customer'` (not the trainer's own row), sorted in the app by surname, then first name (`compareCustomers`, [screens.md](screens.md#customers-tstranke)); the pickers that list customers use this order |
 | `getCustomer(client, id)` | `customers` | one customer record; throws when missing |
 | `getRegistrationCode(client)` | `registration_settings` | the gym code of row `id = 1`, or null when registration is closed (or the caller is not the trainer, whom RLS gives no row). In `data/registration.ts`. |
 | `rulesOf(client, customerId)` | `recurring_rules` | that customer's rules, oldest first |
@@ -47,8 +47,8 @@ functions and never build queries themselves. RLS and the RPCs ([schema.md](sche
 | `liveCountBetween(client, from, to, now)` | `appointments` | the number of live (`booked` or `charged`) appointments overlapping `[from, to)` that have not ended: `starts_at < to` and `ends_at` after both `from` and `now` |
 | `hasPushSubscription(client, endpoint, userId)` | `push_subscriptions` | whether a row with that endpoint belongs to `userId` (the signed-in auth user); filtered by `user_id` because the trainer's RLS policy returns every user's rows |
 
-A `Customer` from `listCustomers` and `getCustomer` (one select for both) carries `id`, `name`,
-`phone`, `email`, `linked`, `inviteToken`, `inviteExpiresAt`, `registeredAt` (`Date`, null for
+A `Customer` from `listCustomers` and `getCustomer` (one select for both) carries `id`, `name` (the shown
+name), `firstName`, `surname`, `phone`, `email`, `linked`, `inviteToken`, `inviteExpiresAt`, `registeredAt` (`Date`, null for
 a record the trainer created) and `hasRules` (whether the customer has any recurring rule,
 active or stopped). `hasRules` comes from the embedded count `recurring_rules(count)`, which
 PostgREST answers as `"recurring_rules": [{ "count": 0 }]` (an array with one object).
@@ -124,8 +124,8 @@ Table writes go through RLS (the trainer's `for all` policies):
 
 | Function | Write |
 |---|---|
-| `createCustomer(client, { name, phone, email })` | insert into `customers` (role defaults to `customer`); `data.id` is the new id |
-| `updateCustomer(client, id, { name, phone, email })` | update that row |
+| `createCustomer(client, { firstName, surname, phone, email })` | insert into `customers` (role defaults to `customer`) with `first_name` and `surname`; it does not write `name`, the trigger `customers_sync_name` builds it ([schema.md](schema.md#names)); `data.id` is the new id |
+| `updateCustomer(client, id, { firstName, surname, phone, email })` | update that row with the same four columns; the trigger rebuilds `name` |
 | `addRule(client, customerId, templateId)` | insert into `recurring_rules` (active by default), then `activate_rule` on the new id, which materializes it right away; `data` is the number of appointments created |
 | `saveTemplate(client, id \| null, fields)` | insert (`id` null) or update a `slot_templates` row (weekday, start time, duration, capacity, active). There is no delete: a template with appointments or rules cannot be deleted, so it is deactivated ([schema.md](schema.md)). |
 | `saveBlocked(client, id \| null, { startsAt, endsAt, reason })` | insert or update a `blocked_periods` row |
