@@ -78,7 +78,7 @@ export function SettingsCutoff() {
           {t.settings.save}
         </button>
       </form>
-      <section className="form card" aria-label={t.settings.customerBooking}>
+      <section className="form card">
         <label className="checkbox">
           <input
             type="checkbox"

@@ -762,9 +762,24 @@ describe('customer booking switch', () => {
     db.writeErrors.settings = { message: 'write failed' };
     renderSettings('odpoved');
     await userEvent.click(await screen.findByRole('checkbox', { name: switchName }));
-    expect(await screen.findByRole('alert')).toBeVisible();
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.genericError);
     expect(db.settings.customer_booking_enabled).toBe(false);
     expect(screen.getByRole('checkbox', { name: switchName })).not.toBeChecked();
+  });
+
+  it('writes once when tapped twice while the save is pending', async () => {
+    db.settings.customer_booking_enabled = false;
+    renderSettings('odpoved');
+    const box = await screen.findByRole('checkbox', { name: switchName });
+    const settingsCalls = () =>
+      fakeSupabase.from.mock.calls.filter(([table]) => table === 'settings').length;
+    const before = settingsCalls();
+    const release = holdTable('settings');
+    await userEvent.click(box);
+    await userEvent.click(box);
+    expect(settingsCalls() - before).toBe(1);
+    release();
+    expect(await screen.findByRole('status')).toHaveTextContent(t.settings.saved);
   });
 });
 

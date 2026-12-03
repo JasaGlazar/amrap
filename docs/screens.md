@@ -72,7 +72,7 @@ buttons; `book()` then fails and the notice line shows `errors.AMRAP_BOOKING_DIS
   an empty line that depends on `settings.customerBookingEnabled`: when booking is off,
   `customer.noAppointmentsYet` ("Trener vam bo dodelil termine. Videli jih boste tukaj."); when
   it is on, `customer.noAppointmentsYetBookable` ("Nimate še terminov. Prost termin rezervirajte
-  v koledarju."). A new customer sees it before any appointment. Never both. The install card
+  v koledarju."). Any customer with no upcoming appointment and no future free cancel sees it, including a customer whose appointments are all in the past. Never both. The install card
   and the notifications toggle show as usual, so a new customer can turn on notifications at
   once.
 - **Odpovedani termini** (`customer.cancelledTitle`): my free cancels whose cutoff is still
@@ -710,7 +710,7 @@ keep their native roles.
 new customer sees after accepting an invite. It says why to install (`install.why`) and, on iOS,
 where push works only in the home-screen app, what that means for the role:
 `install.iosWhyCustomer` (no reminder before a charge without it) or `install.iosWhyTrainer`
-(cancel and restore notifications). Then, by mode:
+(notifications about new bookings and registrations, customer cancels and restored appointments). Then, by mode:
 
 | Mode | When | Shows |
 |---|---|---|
