@@ -129,7 +129,7 @@ type TestFixtures = {
   slotTemplate: SlotTemplate;
   fixedAppointment: FixedAppointment;
   registrationCode: string;
-  customerBooking: boolean;
+  customerBooking: void;
   registrant: Registrant;
 };
 type WorkerFixtures = { admin: Client; trainerClient: Client };
@@ -243,7 +243,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       const set = await setCustomerBooking(admin, true);
       if (set.error)
         throw new Error(`e2e: turning customer booking on failed: ${set.error.message}`);
-      await use(true);
+      await use();
     } finally {
       await bestEffort('restoring the booking setting', () => setCustomerBooking(admin, previous));
     }
@@ -281,11 +281,12 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     }
   },
 
-  // Thursday 12:xx: a random minute keeps parallel tests' sessions apart on screen.
-  slotTemplate: async ({ admin, trainerClient }, use) => {
+  // Thursday 12:xx. The minute is the worker's parallelIndex: no two running workers share one,
+  // and a worker runs one test at a time, so no two live templates have the same start time.
+  slotTemplate: async ({ admin, trainerClient }, use, testInfo) => {
     const weekday = 3;
     const capacity = 5;
-    const startTime = `12:${String(randomInt(60)).padStart(2, '0')}`;
+    const startTime = `12:${String(testInfo.parallelIndex).padStart(2, '0')}`;
     const template = await trainerClient
       .from('slot_templates')
       .insert({ weekday, start_time: startTime, capacity })

@@ -81,7 +81,7 @@ test.describe('the booking setting', { lock: 'customer-booking' }, () => {
     slotTemplate,
     customerBooking,
   }) => {
-    expect(customerBooking).toBe(true);
+    void customerBooking; // naming the fixture is what turns booking on
     await signIn(page, customer);
     await page
       .getByRole('navigation', { name: sl.nav.customerLabel })
