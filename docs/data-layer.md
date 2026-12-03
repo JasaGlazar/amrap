@@ -131,6 +131,7 @@ Table writes go through RLS (the trainer's `for all` policies):
 | `saveBlocked(client, id \| null, { startsAt, endsAt, reason })` | insert or update a `blocked_periods` row |
 | `deleteBlocked(client, id)` | delete a `blocked_periods` row |
 | `setLateCancelHours(client, hours)` | update `settings.late_cancel_hours` |
+| `setCustomerBookingEnabled(client, enabled)` | update `settings.customer_booking_enabled` |
 | `deletePushSubscription(client, endpoint, userId)` | delete the `push_subscriptions` row with that endpoint and `user_id = userId`, so the trainer never deletes another user's row |
 
 After an action the page reloads what it shows; nothing is updated optimistically.

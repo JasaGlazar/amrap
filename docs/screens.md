@@ -11,7 +11,7 @@ column names the key group in `t`. Every screen of `PLAN.md` "Screens" exists as
 |---|---|---|---|---|
 | `/login` | anyone; a signed-in user is sent to `/` | Email and password sign-in: heading **Prijava**, button **Prijavi se** (a heading and its button never say the same thing). A failed sign-in shows `authErrors` copy. | `login`, `authErrors` | Stage 1 |
 | `/invite/:token` | anyone | Sign-up from an invite link (heading **Nov račun**, button **Ustvari račun**): email, password, confirm password. Creates the auth user (or signs in when that account already exists but is unlinked), calls `accept_invite(token)`, reloads the customer record and goes to `/`. A rejected invite shows its `errors.AMRAP_*` copy. | `invite`, `errors`, `authErrors` | Stage 1 |
-| `/registracija` | anyone; a signed-in user with a record is sent to `/` | Registration with the gym code from the QR link (`?koda=<gym code>`), heading **Registracija**, intro `register.intro` (signed out) or `register.finishIntro` (signed in without a record). Without `koda` it shows only `register.noCode` and no form; a signed-in user without a record also gets a sign-out link to `/logout` (`common.signOut`). If the customer lookup fails it shows `LookupFailedPage` and no form. Signed out: name, phone (`type="tel"`), email, password, password again, button **Ustvari račun**. Signed in without a record: name and phone only, button **Dokončaj registracijo**. Checks name (trimmed, 2 to 80 characters), phone (trimmed, 6 to 30) and the passwords before any request; signs up (or signs in when the account exists and the password is right; a wrong password shows `register.accountExists` with a link to `/login`), calls `register_customer`, reloads the customer record and goes to `/`. A refusal shows its `errors.AMRAP_*` copy. Details in [auth.md](auth.md#registration). | `register`, `errors`, `authErrors`, `common.signOut` | self-registration |
+| `/registracija` | anyone; a signed-in user with a record is sent to `/` | Registration with the gym code from the QR link (`?koda=<gym code>`), heading **Registracija**, intro `register.intro` (signed out; neutral text, "Ustvarite račun za ogled terminov in kreditov.", because a signed-out visitor cannot read `settings`) or `register.finishIntro` (signed in without a record). Without `koda` it shows only `register.noCode` and no form; a signed-in user without a record also gets a sign-out link to `/logout` (`common.signOut`). If the customer lookup fails it shows `LookupFailedPage` and no form. Signed out: name, phone (`type="tel"`), email, password, password again, button **Ustvari račun**. Signed in without a record: name and phone only, button **Dokončaj registracijo**. Checks name (trimmed, 2 to 80 characters), phone (trimmed, 6 to 30) and the passwords before any request; signs up (or signs in when the account exists and the password is right; a wrong password shows `register.accountExists` with a link to `/login`), calls `register_customer`, reloads the customer record and goes to `/`. A refusal shows its `errors.AMRAP_*` copy. Details in [auth.md](auth.md#registration). | `register`, `errors`, `authErrors`, `common.signOut` | self-registration |
 | `/logout` | anyone | Removes this device's push subscription (best effort), signs out and redirects to `/login` (a route loader). If signing out fails it stays and shows the error with a continue link. | `logoutFailed`, `common.continue`, `genericError` | Stage 1, push Stage 3 |
 | `/` | signed in | Redirects to `/t` for the trainer or `/c` for a customer. | none | Stage 1 |
 | (any route below `/`) | signed in, customer lookup failed | Error page with a retry button and a sign-out link to `/logout`. | `lookupFailed`, `common.signOut` | Stage 1 |
@@ -43,7 +43,9 @@ data.
 The customer navigation always has **Koledar**, and `/c/koledar` always renders. The calendar
 decides on its own whether it offers booking. It reads
 `settings.customer_booking_enabled` from `loadWeek`
-([ADR 0018](adr/0018-customers-do-not-book-in-first-release.md)). The shell reads no settings.
+([ADR 0018](adr/0018-customers-do-not-book-in-first-release.md)). The trainer changes the setting
+with the switch in Nastavitve, tab Odpoved. The current decision is
+[ADR 0023](adr/0023-customers-book-when-the-trainer-turns-it-on.md). The shell reads no settings.
 
 | Week load | Calendar |
 |---|---|
@@ -69,10 +71,12 @@ buttons; `book()` then fails and the notice line shows `errors.AMRAP_BOOKING_DIS
 - **Upcoming list:** every upcoming appointment, soonest first, each with **Odpovej**, which opens
   the cancel dialog; a successful cancel shows `cancelDialog.done` (a status line). Empty:
   `customer.noUpcoming` while there is a future free cancel (shown or not), otherwise
-  `customer.noAppointmentsYet` ("Trener vam bo dodelil termine. Videli jih boste tukaj."), the
-  line a new customer sees before the trainer assigns sessions. Never both. The install card
-  and the notifications toggle show as usual, so a new customer can turn on notifications at
-  once.
+  an empty line that depends on `settings.customerBookingEnabled`: when booking is off,
+  `customer.noAppointmentsYet` ("Trener vam bo dodelil termine. Videli jih boste tukaj."); when
+  it is on, `customer.noAppointmentsYetBookable` ("Nimate še terminov. Prost termin rezervirajte
+  v koledarju."). Any customer with no upcoming appointment and no future free cancel sees it,
+  including a customer whose appointments are all in the past. Never both. The install card and
+  the notifications toggle show as usual, so a new customer can turn on notifications at once.
 - **Odpovedani termini** (`customer.cancelledTitle`): my free cancels whose cutoff is still
   ahead (`now < starts_at − lateCancelHours`, the same strict rule as the cancel dialog, with
   `now` from page load), soonest first, each with **Razveljavi odpoved** (`customer.undo`, a
@@ -554,6 +558,12 @@ are matched to appointments by customer id. Load failures show `common.loadFaile
 - **Rok za brezplačno odpoved** (tab **Odpoved**): `settings.late_cancel_hours`, a whole number of hours, 0 or
   more (`settings.cutoffInvalid`). It applies to every later cancel and to the customers'
   cancel dialog.
+- **Stranke lahko same rezervirajo termine** (`settings.customerBooking`, same tab **Odpoved**,
+  under the cutoff form): a checkbox for `settings.customer_booking_enabled`, with the hint
+  `settings.customerBookingHint`. It saves at once when the trainer taps it, and shows
+  `settings.saved` or the error. While it saves, it ignores taps. The box shows the stored value
+  after each reload, so a failed save leaves the old value. The row is at least 44 px high. The
+  customer calendar offers booking only while it is on ([above](#customer-booking-switch)).
 - **Zaprta obdobja** (tab **Zaprta obdobja**): upcoming blocked periods with their range and reason, each with
   **Uredi** and **Izbriši** (deletes at once) on one line at the right; the text wraps.
   **Novo zaprto obdobje** at the right of the section heading opens the same form empty
@@ -702,7 +712,8 @@ keep their native roles.
 new customer sees after accepting an invite. It says why to install (`install.why`) and, on iOS,
 where push works only in the home-screen app, what that means for the role:
 `install.iosWhyCustomer` (no reminder before a charge without it) or `install.iosWhyTrainer`
-(cancel and restore notifications). Then, by mode:
+(notifications about new bookings and registrations, customer cancels and restored
+appointments). Then, by mode:
 
 | Mode | When | Shows |
 |---|---|---|

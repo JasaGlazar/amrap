@@ -737,6 +737,52 @@ describe('cutoff', () => {
   });
 });
 
+describe('customer booking switch', () => {
+  const switchName = t.settings.customerBooking;
+
+  it.each([true, false])('shows the stored value (%s)', async (enabled) => {
+    db.settings.customer_booking_enabled = enabled;
+    renderSettings('odpoved');
+    const box = await screen.findByRole('checkbox', { name: switchName });
+    if (enabled) expect(box).toBeChecked();
+    else expect(box).not.toBeChecked();
+  });
+
+  it('saves the new value when used', async () => {
+    db.settings.customer_booking_enabled = false;
+    renderSettings('odpoved');
+    await userEvent.click(await screen.findByRole('checkbox', { name: switchName }));
+    expect(await screen.findByRole('status')).toHaveTextContent(t.settings.saved);
+    expect(db.settings.customer_booking_enabled).toBe(true);
+    expect(screen.getByRole('checkbox', { name: switchName })).toBeChecked();
+  });
+
+  it('shows the error and keeps the old value when the save fails', async () => {
+    db.settings.customer_booking_enabled = false;
+    db.writeErrors.settings = { message: 'write failed' };
+    renderSettings('odpoved');
+    await userEvent.click(await screen.findByRole('checkbox', { name: switchName }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.genericError);
+    expect(db.settings.customer_booking_enabled).toBe(false);
+    expect(screen.getByRole('checkbox', { name: switchName })).not.toBeChecked();
+  });
+
+  it('writes once when tapped twice while the save is pending', async () => {
+    db.settings.customer_booking_enabled = false;
+    renderSettings('odpoved');
+    const box = await screen.findByRole('checkbox', { name: switchName });
+    const settingsCalls = () =>
+      fakeSupabase.from.mock.calls.filter(([table]) => table === 'settings').length;
+    const before = settingsCalls();
+    const release = holdTable('settings');
+    await userEvent.click(box);
+    await userEvent.click(box);
+    expect(settingsCalls() - before).toBe(1);
+    release();
+    expect(await screen.findByRole('status')).toHaveTextContent(t.settings.saved);
+  });
+});
+
 describe('registration', () => {
   const r = t.settings.registration;
   const linkOf = (code: string) => `${window.location.origin}/registracija?koda=${code}`;

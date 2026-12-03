@@ -14,7 +14,7 @@ import {
 import type { Client } from './client';
 import { balanceOf, ledgerOf } from './credits';
 import { PAGE_SIZE, type Page } from './page';
-import { getSettings } from './settings';
+import { getSettings, setCustomerBookingEnabled } from './settings';
 import { activeTemplates, blockedBetween, occupancyBetween } from './slots';
 
 const client = fakeSupabase as unknown as Client;
@@ -188,6 +188,12 @@ describe('credits and settings', () => {
       });
     },
   );
+
+  it.each([true, false])('writes the booking switch (%s)', async (enabled) => {
+    db.settings.customer_booking_enabled = !enabled;
+    expect((await setCustomerBookingEnabled(client, enabled)).ok).toBe(true);
+    expect(db.settings.customer_booking_enabled).toBe(enabled);
+  });
 });
 
 describe('actions', () => {

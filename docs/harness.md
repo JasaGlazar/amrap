@@ -311,8 +311,12 @@ How the fixtures in `app/e2e/fixtures.ts` make data:
   after the transactions are deleted, and then the appointments delete fails. In that case the
   fixture deletes the transactions and the appointments again, up to 3 times in total.
 - `slotTemplate`: a new active slot template, made as the trainer: Thursday (weekday 3),
-  capacity 5 (given to the test as `capacity`), start time 12:00 plus a random minute (12:00 to
-  12:59). The random minute keeps sessions of tests that run at the same time apart on screen.
+  capacity 5 (given to the test as `capacity`), start time 12:00 plus the worker's
+  `parallelIndex` as the minute (for example 12:03 on worker 3). Two workers that run at once
+  never have the same index, and one worker runs one test at a time, so no two live templates
+  share a start time and a test can find its session by the start time alone. Before the insert
+  the fixture removes a leftover template with the same weekday and start time (for example one
+  that a killed run left behind), or deactivates it when appointments reference it.
   After the test the fixture deletes the credit transactions of the template's appointments and
   the appointments (again up to 3 times, like `customer`), then the recurring rules and then the
   template. When the template delete fails, it deactivates the template instead.
@@ -325,6 +329,10 @@ How the fixtures in `app/e2e/fixtures.ts` make data:
   `registration_settings`, through the service-role client (it bypasses RLS;
   `set_registration_code` accepts only the trainer). It fails when the row (id 1) is missing.
   It reads the stored code first and writes it back after the test.
+- `customerBooking`: turns `settings.customer_booking_enabled` on for the one row (id 1) through
+  the service-role client. It gives the test no value: naming it in the test arguments is enough.
+  It reads the stored value first and writes it back after the test, also when the test fails. It
+  fails when the read or the write fails.
 - `registrant`: a unique email `e2e-<random>@test.local`, a password, a name and a phone for a
   person who signs up through the app. It makes no data itself. After the test it finds the
   auth user by the email (it reads every page of the admin user list). When a customer row is
@@ -359,17 +367,23 @@ Rules that keep the tests stable:
   the cutoff is the default and no blocked period falls in the next four weeks. CI always
   starts from seed defaults.
 - The gym code is one shared row. Tests that use `registrationCode` sit in a describe block
-  with Playwright's test lock `registration-code` (`{ lock: 'registration-code' }`). Tests
+  with Playwright's test lock `registration-code` (`{ lock: 'registration-code' }`; the
+  registration describe holds both this lock and `customer-booking`, as
+  `{ lock: ['registration-code', 'customer-booking'] }`). Tests
   that share a lock never run at the same time, on any worker. They also run in serial mode.
   Serial mode is not enough on its own: with `--repeat-each`, each repeat of a serial block is
   its own group, and the groups run on different workers at the same time. The lock lives in
   the Playwright runner, so it guards one run only. Two runs at once cannot happen locally:
   with `reuseExistingServer: false`, Playwright stops the second run because
   `http://localhost:4173` is already used. No other spec reads or sets the gym code.
+- The booking setting is one shared row too. The tests that use `customerBooking`, and the tests
+  that need booking off (the calendar with no book button, and the empty Home copy of a new
+  customer in the registration spec), take the test lock `customer-booking`, so the setting is
+  never flipped while one of them runs.
 
 | File | Covers |
 |---|---|
 | `auth.spec.ts` | the trainer lands on `/t` and a customer on `/c` after sign-in; a wrong password shows the invalid-credentials error; a customer who opens `/t` is sent to `/c`; during a customer sign-in the app sends at least one auth and one REST request, all to `127.0.0.1` or `localhost` |
-| `customer.spec.ts` | a customer with a fixed appointment sees at least three upcoming rows on Home; they cancel the last one, it moves to the cancelled list, they undo it and it is back in the upcoming list with the "restored" status; next week's calendar shows free places on their session and no book button |
+| `customer.spec.ts` | a customer with a fixed appointment sees at least three upcoming rows on Home; they cancel the last one, it moves to the cancelled list, they undo it and it is back in the upcoming list with the "restored" status; next week's calendar shows free places on their session and no book button; with booking turned on, a customer books a free place on next week's calendar, sees it there and on Home, cancels it in the cancel dialog and sees it in the cancelled list |
 | `trainer.spec.ts` | the trainer adds a fixed appointment on the customer's page, then the customer (in a second browser context) sees it on Home; the trainer cancels the customer's last upcoming appointment with a reason, then the customer sees it in History as cancelled by the trainer, with the reason |
 | `registration.spec.ts` | a person opens the registration link with the gym code, signs up and lands on `/c` with the empty-Home copy; the trainer finds them in the customer list with the "Nov" tag and adds a fixed appointment on their page, and the tag is gone from the list; the person reloads Home and sees an upcoming appointment. A wrong code shows the registration-closed copy and stays on `/registracija`. The link without a code shows no form |

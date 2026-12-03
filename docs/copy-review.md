@@ -55,11 +55,14 @@ is a question below.
 | `settings.templateLine` (removed) | {weekday} ob {time} · {minutes} min · {places} | `settings.slotDetails` ({minutes} min · {places}) under a day heading, `settings.timeRange` in the week grid | Stage 9 (issue #16): the list of lowercase lines became day groups on a phone and a week grid from 768 px; the day is now the heading |
 | `slot.duration` + `trainer.timeRange` | {minutes} min (under the start) | `slot.timeRange` {from}–{to} in place of the start | The owner asked for a session's time as from–to, not start and duration; one key for a session's from–to (the Urnik blocks keep `settings.timeRange`) |
 | `invite.intro` | Z računom boste lahko rezervirali termine in spremljali svoje kredite. | Z računom boste videli svoje termine in kredite. | Customers do not book in the first release (ADR 0018) |
+| `register.intro` | Ustvarite račun. Termine vam nato dodeli trener. | Ustvarite račun za ogled terminov in kreditov. | Issue #36: a signed-out visitor cannot read the booking setting, so the text holds in both states. |
 | `settings.active` | Aktiven (stranke ga vidijo in rezervirajo) | Aktiven (v urniku) | Customers do not book in the first release (ADR 0018) |
 | `pushToggle.trainerHint` | Obvestila o rezervacijah in odpovedih strank. | Obvestila o odpovedih strank in obnovljenih terminih. | Customers do not book in the first release (ADR 0018); the trainer is told about cancels and restored appointments |
 | `install.iosWhyTrainer` | … obvestila o rezervacijah in odpovedih strank … | … obvestila o odpovedih strank in obnovljenih terminih … | Customers do not book in the first release (ADR 0018); same wording as `pushToggle.trainerHint` |
 | `pushToggle.trainerHint` | Obvestila o odpovedih strank in obnovljenih terminih. | Obvestila o novih registracijah, odpovedih strank in obnovljenih terminih. | Self-registration: the trainer is also told about each new registration (`customer_registered`) |
 | `install.iosWhyTrainer` | … obvestila o odpovedih strank in obnovljenih terminih … | … obvestila o novih registracijah, odpovedih strank in obnovljenih terminih … | Self-registration: same wording as `pushToggle.trainerHint` |
+| `pushToggle.trainerHint` | Obvestila o novih registracijah, odpovedih strank in obnovljenih terminih. | Obvestila o novih rezervacijah in registracijah, odpovedih strank in obnovljenih terminih. | Issue #36: the trainer can turn customer booking on, so booking notifications arrive again |
+| `install.iosWhyTrainer` | … obvestila o novih registracijah, odpovedih strank in obnovljenih terminih … | … obvestila o novih rezervacijah in registracijah, odpovedih strank in obnovljenih terminih … | Issue #36: the trainer can turn customer booking on, so booking notifications arrive again |
 
 ## Open questions for the trainer
 
@@ -113,7 +116,7 @@ is a question below.
 | Ključ | Besedilo | Vprašanje |
 |---|---|---|
 | `register.title` | Registracija | Novo: naslov strani, ki se odpre s QR kodo v telovadnici. |
-| `register.intro` | Ustvarite račun. Termine vam nato dodeli trener. | Novo: uvod nad obrazcem za nov račun. |
+| `register.intro` | Ustvarite račun za ogled terminov in kreditov. | Novo: uvod nad obrazcem za nov račun. Nevtralno, ker neprijavljen obiskovalec ne more prebrati nastavitev (rezervacije strank so lahko vklopljene ali izklopljene). |
 | `register.finishIntro` | Vpišite ime in telefon, da dokončate registracijo. | Novo: uvod, ko je oseba že prijavljena, a registracije še ni dokončala (npr. zaprla je brskalnik med registracijo). |
 | `register.noCode` | Za registracijo skenirajte QR kodo v telovadnici. | Novo: oseba to vidi, če odpre stran brez kode v povezavi. Obrazca takrat ni. |
 | `register.name` | Ime in priimek | Novo, enako kot pri trenerjevem obrazcu za stranko. |
@@ -185,7 +188,7 @@ is a question below.
 | `install.title` | Namestite aplikacijo |  |
 | `install.why` | Dodajte AMRAP na začetni zaslon: odprete ga z enim dotikom, kot vsako aplikacijo. | Je razlog dovolj jasen? |
 | `install.iosWhyCustomer` | Na iPhonu obvestila delujejo le v aplikaciji, odprti z začetnega zaslona. Brez nje ne prejmete opomnika pred rokom za brezplačno odpoved, edinega opozorila, preden se termin zaračuna. | Le stranke na iPhonu. Dovolj jasno, zakaj je namestitev pomembna? |
-| `install.iosWhyTrainer` | Na iPhonu obvestila o novih registracijah, odpovedih strank in obnovljenih terminih delujejo le v aplikaciji, odprti z začetnega zaslona. | Le trener na iPhonu. Spremenjeno: dodane »nove registracije«. |
+| `install.iosWhyTrainer` | Na iPhonu obvestila o novih rezervacijah in registracijah, odpovedih strank in obnovljenih terminih delujejo le v aplikaciji, odprti z začetnega zaslona. | Le trener na iPhonu. Spremenjeno: dodane »nove rezervacije«. |
 | `install.install` | Namesti aplikacijo |  |
 | `install.notNow` | Ne zdaj |  |
 | `install.stepsLabel` | Koraki za namestitev |  |
@@ -205,7 +208,8 @@ is a question below.
 | `customer.nextLabel` | Naslednji termin |  |
 | `customer.upcomingTitle` | Prihajajoči termini |  |
 | `customer.noUpcoming` | Ni prihajajočih terminov. |  |
-| `customer.noAppointmentsYet` | Trener vam bo dodelil termine. Videli jih boste tukaj. | Novo: namesto »Ni prihajajočih terminov.«, dokler stranka nima nobenega termina (na primer takoj po registraciji s QR kodo). |
+| `customer.noAppointmentsYet` | Trener vam bo dodelil termine. Videli jih boste tukaj. | Novo: namesto »Ni prihajajočih terminov.«, dokler stranka nima nobenega termina (na primer takoj po registraciji s QR kodo). Velja, ko so rezervacije strank izklopljene. |
+| `customer.noAppointmentsYetBookable` | Nimate še terminov. Prost termin rezervirajte v koledarju. | Novo: enako mesto kot zgoraj, ko so rezervacije strank vklopljene. |
 | `customer.cancelledTitle` | Odpovedani termini | Novo: seznam brezplačno odpovedanih terminov, ki jih stranka še lahko razveljavi. |
 | `customer.undo` | Razveljavi odpoved | Novo: gumb ob odpovedanem terminu; termin je spet rezerviran. |
 | `customer.restored` | Termin je spet rezerviran. | Novo: sporočilo po uspešni razveljavitvi. |
@@ -448,6 +452,8 @@ is a question below.
 | `settings.cutoffTitle` | Rok za brezplačno odpoved |  |
 | `settings.cutoffHours` | Ur pred začetkom | Oznaka polja: »Ur pred začetkom« razumljiva? |
 | `settings.cutoffInvalid` | Vpišite celo število ur, 0 ali več. |  |
+| `settings.customerBooking` | Stranke lahko same rezervirajo termine | Novo: stikalo na zavihku Odpoved. Ko je vklopljeno, stranke rezervirajo same v koledarju. |
+| `settings.customerBookingHint` | Ko je izklopljeno, termine dodeljuje samo trener. | Novo: pojasnilo pod stikalom. |
 | `settings.blockedTitle` | Zaprta obdobja |  |
 | `settings.noBlocked` | Ni prihajajočih zaprtih obdobij. |  |
 | `settings.blockedLine` | {from} – {to} |  |
@@ -503,7 +509,7 @@ is a question below.
 | `push.genericBody` | Imate novo obvestilo. |  |
 | `pushToggle.title` | Obvestila |  |
 | `pushToggle.customerHint` | Opomnik pred rokom za brezplačno odpoved ter obvestila o kreditih. |  |
-| `pushToggle.trainerHint` | Obvestila o novih registracijah, odpovedih strank in obnovljenih terminih. | Spremenjeno: dodane »nove registracije«. |
+| `pushToggle.trainerHint` | Obvestila o novih rezervacijah in registracijah, odpovedih strank in obnovljenih terminih. | Spremenjeno: dodane »nove rezervacije«. |
 | `pushToggle.on` | Obvestila so na tej napravi vklopljena. |  |
 | `pushToggle.off` | Obvestila so na tej napravi izklopljena. |  |
 | `pushToggle.enable` | Vklopi obvestila |  |

@@ -43,7 +43,10 @@ export function CustomerHome() {
   }
 
   const { now, settings, balance, upcoming, cancelled } = state.data;
-  const { timeZone, lateCancelHours } = settings;
+  const { timeZone, lateCancelHours, customerBookingEnabled } = settings;
+  const noAppointmentsYet = customerBookingEnabled
+    ? t.customer.noAppointmentsYetBookable
+    : t.customer.noAppointmentsYet;
   const next = upcoming[0];
   const bookedStarts = new Set(upcoming.map((appointment) => appointment.startsAt.getTime()));
   const undoable = cancelled.filter(
@@ -97,7 +100,7 @@ export function CustomerHome() {
         </p>
       )}
       {upcoming.length === 0 ? (
-        <p>{cancelled.length === 0 ? t.customer.noAppointmentsYet : t.customer.noUpcoming}</p>
+        <p>{cancelled.length === 0 ? noAppointmentsYet : t.customer.noUpcoming}</p>
       ) : (
         <ul className="list">
           {upcoming.map((appointment) => (

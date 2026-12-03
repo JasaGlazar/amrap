@@ -64,7 +64,8 @@ public.book(p_customer_id uuid, p_starts_at timestamptz,
   2. A customer may book only while `settings.customer_booking_enabled` is true
      (`AMRAP_BOOKING_DISABLED`); a missing `settings` row fails closed
      (`AMRAP_SETTINGS_MISSING`). The trainer skips this check. (Since
-     `20261119123322_customer_booking_switch.sql`, [ADR 0018](adr/0018-customers-do-not-book-in-first-release.md).)
+     `20261119123322_customer_booking_switch.sql`, [ADR 0018](adr/0018-customers-do-not-book-in-first-release.md);
+     the trainer sets it in the app, [ADR 0023](adr/0023-customers-book-when-the-trainer-turns-it-on.md).)
   3. Arguments (`AMRAP_INVALID_ARGUMENT`): `p_customer_id` and `p_starts_at` are required. A
      customer must pass `p_slot_template_id`. `p_ends_at` is allowed only without a template
      (ad hoc, trainer only), and then it is required and must be after `p_starts_at`. With a
@@ -155,8 +156,9 @@ public.undo_cancel(p_appointment_id uuid) returns void
 ```
 
 Restores a customer's own free cancel, so a customer who cancelled a fixed appointment by
-mistake gets it back. Customers do not book in the first release
-([ADR 0018](adr/0018-customers-do-not-book-in-first-release.md)), so this is their only way
+mistake gets it back. While customer booking is off
+([ADR 0018](adr/0018-customers-do-not-book-in-first-release.md),
+[ADR 0023](adr/0023-customers-book-when-the-trainer-turns-it-on.md)), this is their only way
 back. Defined in `20261119125501_undo_cancel.sql`.
 
 - **Who may call:** a customer for their own appointment. The trainer is rejected even though

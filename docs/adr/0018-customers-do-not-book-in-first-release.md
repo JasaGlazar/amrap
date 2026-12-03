@@ -1,6 +1,6 @@
 # 0018. Customers do not book in the first release
 
-Status: Accepted
+Status: Superseded in part by 0023
 Date: 2026-11-19
 
 ## Context

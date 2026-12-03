@@ -93,6 +93,10 @@ async function setRegistrationCode(admin: Client, code: string | null) {
     .select('id');
 }
 
+async function setCustomerBooking(admin: Client, enabled: boolean) {
+  return admin.from('settings').update({ customer_booking_enabled: enabled }).eq('id', 1);
+}
+
 // data: and blob: URLs have no host and never leave the browser.
 async function blockNonLocalRequests(context: BrowserContext, blocked: Set<string>) {
   await context.route('**/*', (route) => {
@@ -125,6 +129,7 @@ type TestFixtures = {
   slotTemplate: SlotTemplate;
   fixedAppointment: FixedAppointment;
   registrationCode: string;
+  customerBooking: void;
   registrant: Registrant;
 };
 type WorkerFixtures = { admin: Client; trainerClient: Client };
@@ -224,6 +229,26 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     await bestEffort('restoring the registration code', () => setRegistrationCode(admin, previous));
   },
 
+  // The flag is one shared row: a test using this fixture must hold the 'customer-booking' lock.
+  customerBooking: async ({ admin }, use) => {
+    const stored = await admin
+      .from('settings')
+      .select('customer_booking_enabled')
+      .eq('id', 1)
+      .single();
+    if (stored.error)
+      throw new Error(`e2e: reading the booking setting failed: ${stored.error.message}`);
+    const previous = stored.data.customer_booking_enabled;
+    try {
+      const set = await setCustomerBooking(admin, true);
+      if (set.error)
+        throw new Error(`e2e: turning customer booking on failed: ${set.error.message}`);
+      await use();
+    } finally {
+      await bestEffort('restoring the booking setting', () => setCustomerBooking(admin, previous));
+    }
+  },
+
   // The test signs up through the app, so cleanup finds what it made by the email.
   registrant: async ({ admin }, use) => {
     const tag = randomUUID().slice(0, 8);
@@ -256,11 +281,23 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     }
   },
 
-  // Thursday 12:xx: a random minute keeps parallel tests' sessions apart on screen.
-  slotTemplate: async ({ admin, trainerClient }, use) => {
+  // Thursday 12:xx (xx = parallelIndex); a leftover template with that start time is removed first.
+  slotTemplate: async ({ admin, trainerClient }, use, testInfo) => {
     const weekday = 3;
     const capacity = 5;
-    const startTime = `12:${String(randomInt(60)).padStart(2, '0')}`;
+    const startTime = `12:${String(testInfo.parallelIndex).padStart(2, '0')}`;
+    const leftover = await bestEffort('deleting a leftover slot template', () =>
+      admin.from('slot_templates').delete().eq('weekday', weekday).eq('start_time', startTime),
+    );
+    if (!leftover) {
+      await bestEffort('deactivating a leftover slot template', () =>
+        admin
+          .from('slot_templates')
+          .update({ active: false })
+          .eq('weekday', weekday)
+          .eq('start_time', startTime),
+      );
+    }
     const template = await trainerClient
       .from('slot_templates')
       .insert({ weekday, start_time: startTime, capacity })

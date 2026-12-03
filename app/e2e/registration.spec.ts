@@ -12,7 +12,8 @@ async function submitRegistration(page: Page, who: Registrant): Promise<void> {
 }
 
 // The gym code is one shared row; repeats of a serial block can run on other workers at once.
-test.describe('with the gym code set', { lock: 'registration-code' }, () => {
+// The empty-Home copy of a new customer depends on the booking setting, so it takes that lock too.
+test.describe('with the gym code set', { lock: ['registration-code', 'customer-booking'] }, () => {
   test.describe.configure({ mode: 'serial' });
 
   test('a person registers with the gym code and the trainer assigns a session', async ({

@@ -30,7 +30,9 @@ All on the hosted project, from an up-to-date `main`; steps in [runbook.md](runb
 Vse na telefonu, v aplikaciji AMRAP, prijavljeni kot trener. Papirnati list imejte ob sebi.
 
 1. **Nastavitve → Odpoved:** koliko ur pred začetkom lahko stranka še
-   brezplačno odpove (privzeto 8). Tapnite »Shrani«.
+   brezplačno odpove (privzeto 8). Tapnite »Shrani«. Pod tem je stikalo »Stranke lahko same
+   rezervirajo termine«: privzeto je izklopljeno, termine dodeljujete vi. Ko ga vklopite,
+   stranke termine rezervirajo in odpovedujejo same.
 2. **Nastavitve → Urnik → Nov termin:** za vsak redni termin v tednu vpišite dan,
    začetek, trajanje (min) in število mest; »Aktiven (v urniku)« naj ostane
    označen. Tapnite »Shrani«.
@@ -78,11 +80,14 @@ Na koncu primerjajte **Stranke** (stanje vsake stranke) s papirnatim listom.
 >    nujno, sicer obvestila ne delujejo.
 > 3. Na zaslonu **Domov** tapnite »Vklopi obvestila«. Uro pred rokom za brezplačno odpoved
 >    dobite opomnik.
-> 4. Na zaslonu **Domov** vidite termine, ki vam jih je dodelil trener; dokler jih ni, piše, da
->    vam jih bo dodelil. Termin odpoveste (»Odpovej«), brezplačno odpoved pa do roka prekličete
->    (»Razveljavi odpoved«).
-> 5. Na zaslonu **Koledar** vidite, koliko prostih mest ima vsak termin. Za prost termin se
->    dogovorite s trenerjem.
+> 4. Na zaslonu **Domov** vidite svoje termine: tiste, ki vam jih je dodelil trener, in, če je
+>    trener vklopil rezervacije, tiste, ki ste jih rezervirali sami. Dokler jih ni, piše, da
+>    vam jih bo dodelil trener (rezervacije izklopljene) oz. »Nimate še terminov. Prost termin
+>    rezervirajte v koledarju.« (rezervacije vklopljene). Termin odpoveste (»Odpovej«), brezplačno odpoved pa do roka
+>    prekličete (»Razveljavi odpoved«).
+> 5. Na zaslonu **Koledar** vidite, koliko prostih mest ima vsak termin. Če je trener vklopil
+>    rezervacije, prost termin rezervirate sami; sicer se za prost termin dogovorite s
+>    trenerjem.
 >
 > Odpoved do roka (8 ur pred začetkom) je brezplačna. Kasnejša odpoved ali termin, na katerega ne
 > pridete, se zaračuna (1 kredit). Stanje in zgodovino kreditov vidite na zaslonu **Domov** in v
@@ -90,8 +95,9 @@ Na koncu primerjajte **Stranke** (stanje vsake stranke) s papirnatim listom.
 >
 > Povezava: <povezava za povabilo>
 
-Če ste rok za brezplačno odpoved spremenili, popravite »8 ur« v besedilu. Stranki brez povabila
-pošljite besedilo brez zadnje vrstice s povezavo.
+Če ste rok za brezplačno odpoved spremenili, popravite »8 ur« v besedilu. Če rezervacij ne
+vklopite, skrajšajte točki 4 in 5 na termine, ki jih dodeli trener, in dogovor s trenerjem.
+Stranki brez povabila pošljite besedilo brez zadnje vrstice s povezavo.
 
 ## Med poskusnim tednom: dnevni pregled (trener)
 
@@ -105,7 +111,8 @@ Vsak dan, nekaj minut:
    več v urniku (na telefonu pod izbranim dnem, na računalniku v stolpcu dneva z oznako).
    Preverite, ali so pravi.
 4. **Obvestila na telefonu:** nove registracije, odpovedi strank in obnovljeni termini (stranka
-   je odpoved razveljavila z »Razveljavi odpoved«).
+   je odpoved razveljavila z »Razveljavi odpoved«). Če ste vklopili rezervacije, tudi
+   vsaka rezervacija stranke.
 5. **Stranke → Novi:** stranke, ki so se registrirale s QR kodo in še nimajo stalnega termina.
    Vsaki na njeni strani dodajte stalni termin; oznaka »Nov« nato izgine.
 

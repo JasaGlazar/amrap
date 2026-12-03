@@ -177,7 +177,7 @@ Single-row configuration; the row (`id = 1`, defaults) is inserted by the migrat
 |---|---|---|
 | `id` | int | PK, default 1, check `id = 1` |
 | `late_cancel_hours` | int | not null, default 8, check `>= 0`; the cutoff |
-| `customer_booking_enabled` | boolean | not null, default false; when false, `book()` refuses customers (`AMRAP_BOOKING_DISABLED`) |
+| `customer_booking_enabled` | boolean | not null, default false; when false, `book()` refuses customers (`AMRAP_BOOKING_DISABLED`); the trainer sets it in Settings ([ADR 0023](adr/0023-customers-book-when-the-trainer-turns-it-on.md)) |
 | `timezone` | text | not null, default `Europe/Ljubljana`; the gym's timezone |
 
 ### registration_settings
