@@ -6,8 +6,9 @@ Date: 2026-12-03
 ## Context
 
 The trainer asked that customers book and cancel sessions on their own. The booking code already
-existed and was tested. ADR 0018 only hid and blocked it for the first release. The setting `settings.customer_booking_enabled`
-had no screen, so only a SQL statement could change it (issue #36).
+existed and was tested. ADR 0018 only hid and blocked it for the first release. The setting
+`settings.customer_booking_enabled` had no screen, so only a SQL statement could change it
+(issue #36).
 
 The trainer now decides when customers book. The setting has a switch on the trainer's Settings
 screen (Nastavitve, tab **Odpoved**). The default stays off. The trainer turns it on in the live
@@ -65,8 +66,8 @@ below is what the SQL does, checked in the migrations.
 
    Capacity has one side effect. `materialize_rule` skips an occurrence when the slot is full.
    The nightly run reaches only 4 weeks ahead, but `book()` has no limit on how far ahead a
-   customer books. A customer can fill a slot more than 4 weeks ahead. The fixed appointment
-   for that date is then never created, and nobody gets an error or a notification.
+   customer books. Customers can fill a slot (one customer holds one place per start). The fixed
+   appointment for that date is then never created, and nobody gets an error or a notification.
 5. **Notifications to the trainer.** A self-booked session sends the trainer
    `booking_created`: the trigger `appointments_notify_booking_created` fires only when
    `source = 'self_booked'` (`20261023215339_event_notifications.sql`). The trainer gets
@@ -96,5 +97,8 @@ below is what the SQL does, checked in the migrations.
   recurring appointment there, because `materialize_rule` skips full slots (answer 4). The
   trainer sees no error. The owner accepted this as "rules as built".
 - Turning the switch off keeps the bookings that exist. Customers cancel them as before.
+  `undo_cancel()` does not read the switch, so with booking off a customer can still restore a
+  free cancel of a self-booked session before the cutoff
+  (`20261119125501_undo_cancel.sql`).
 - This replaces ADR 0018 in part: its decision that the setting has no UI. ADR 0004 says
   customers self-book open slots; that holds again while the switch is on.

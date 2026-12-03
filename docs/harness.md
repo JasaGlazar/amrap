@@ -314,7 +314,9 @@ How the fixtures in `app/e2e/fixtures.ts` make data:
   capacity 5 (given to the test as `capacity`), start time 12:00 plus the worker's
   `parallelIndex` as the minute (for example 12:03 on worker 3). Two workers that run at once
   never have the same index, and one worker runs one test at a time, so no two live templates
-  share a start time and a test can find its session by the start time alone.
+  share a start time and a test can find its session by the start time alone. Before the insert
+  the fixture removes a leftover template with the same weekday and start time (for example one
+  that a killed run left behind), or deactivates it when appointments reference it.
   After the test the fixture deletes the credit transactions of the template's appointments and
   the appointments (again up to 3 times, like `customer`), then the recurring rules and then the
   template. When the template delete fails, it deactivates the template instead.
@@ -365,8 +367,9 @@ Rules that keep the tests stable:
   the cutoff is the default and no blocked period falls in the next four weeks. CI always
   starts from seed defaults.
 - The gym code is one shared row. Tests that use `registrationCode` sit in a describe block
-  with Playwright's test lock `registration-code` (`{ lock: 'registration-code' }`; the registration describe holds both this lock and
-  `customer-booking`, as `{ lock: ['registration-code', 'customer-booking'] }`). Tests
+  with Playwright's test lock `registration-code` (`{ lock: 'registration-code' }`; the
+  registration describe holds both this lock and `customer-booking`, as
+  `{ lock: ['registration-code', 'customer-booking'] }`). Tests
   that share a lock never run at the same time, on any worker. They also run in serial mode.
   Serial mode is not enough on its own: with `--repeat-each`, each repeat of a serial block is
   its own group, and the groups run on different workers at the same time. The lock lives in

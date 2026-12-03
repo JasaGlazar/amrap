@@ -281,12 +281,23 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     }
   },
 
-  // Thursday 12:xx. The minute is the worker's parallelIndex: no two running workers share one,
-  // and a worker runs one test at a time, so no two live templates have the same start time.
+  // Thursday 12:xx (xx = parallelIndex); a leftover template with that start time is removed first.
   slotTemplate: async ({ admin, trainerClient }, use, testInfo) => {
     const weekday = 3;
     const capacity = 5;
     const startTime = `12:${String(testInfo.parallelIndex).padStart(2, '0')}`;
+    const leftover = await bestEffort('deleting a leftover slot template', () =>
+      admin.from('slot_templates').delete().eq('weekday', weekday).eq('start_time', startTime),
+    );
+    if (!leftover) {
+      await bestEffort('deactivating a leftover slot template', () =>
+        admin
+          .from('slot_templates')
+          .update({ active: false })
+          .eq('weekday', weekday)
+          .eq('start_time', startTime),
+      );
+    }
     const template = await trainerClient
       .from('slot_templates')
       .insert({ weekday, start_time: startTime, capacity })

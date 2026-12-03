@@ -83,8 +83,8 @@ Na koncu primerjajte **Stranke** (stanje vsake stranke) s papirnatim listom.
 > 4. Na zaslonu **Domov** vidite svoje termine: tiste, ki vam jih je dodelil trener, in, če je
 >    trener vklopil rezervacije, tiste, ki ste jih rezervirali sami. Dokler jih ni, piše, da
 >    vam jih bo dodelil trener (rezervacije izklopljene) oz. »Nimate še terminov. Prost termin
->    rezervirajte v koledarju.« (rezervacije vklopljene). Termin odpoveste (»Odpovej«), brezplačno odpoved pa do roka prekličete
->    (»Razveljavi odpoved«).
+>    rezervirajte v koledarju.« (rezervacije vklopljene). Termin odpoveste (»Odpovej«), brezplačno odpoved pa do roka
+>    prekličete (»Razveljavi odpoved«).
 > 5. Na zaslonu **Koledar** vidite, koliko prostih mest ima vsak termin. Če je trener vklopil
 >    rezervacije, prost termin rezervirate sami; sicer se za prost termin dogovorite s
 >    trenerjem.
@@ -111,7 +111,7 @@ Vsak dan, nekaj minut:
    več v urniku (na telefonu pod izbranim dnem, na računalniku v stolpcu dneva z oznako).
    Preverite, ali so pravi.
 4. **Obvestila na telefonu:** nove registracije, odpovedi strank in obnovljeni termini (stranka
-   je odpoved razveljavila z »Razveljavi odpoved«). Če je trener vklopil rezervacije, tudi
+   je odpoved razveljavila z »Razveljavi odpoved«). Če ste vklopili rezervacije, tudi
    vsaka rezervacija stranke.
 5. **Stranke → Novi:** stranke, ki so se registrirale s QR kodo in še nimajo stalnega termina.
    Vsaki na njeni strani dodajte stalni termin; oznaka »Nov« nato izgine.

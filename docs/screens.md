@@ -43,7 +43,9 @@ data.
 The customer navigation always has **Koledar**, and `/c/koledar` always renders. The calendar
 decides on its own whether it offers booking. It reads
 `settings.customer_booking_enabled` from `loadWeek`
-([ADR 0018](adr/0018-customers-do-not-book-in-first-release.md)). The shell reads no settings.
+([ADR 0018](adr/0018-customers-do-not-book-in-first-release.md)). The trainer changes the setting
+with the switch in Nastavitve, tab Odpoved. The current decision is
+[ADR 0023](adr/0023-customers-book-when-the-trainer-turns-it-on.md). The shell reads no settings.
 
 | Week load | Calendar |
 |---|---|
