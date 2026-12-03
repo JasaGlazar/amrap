@@ -189,6 +189,7 @@ export type Database = {
           auth_user_id: string | null
           created_at: string
           email: string | null
+          first_name: string
           id: string
           invite_expires_at: string | null
           invite_token: string | null
@@ -196,11 +197,13 @@ export type Database = {
           phone: string | null
           registered_at: string | null
           role: Database["public"]["Enums"]["customer_role"]
+          surname: string
         }
         Insert: {
           auth_user_id?: string | null
           created_at?: string
           email?: string | null
+          first_name?: string
           id?: string
           invite_expires_at?: string | null
           invite_token?: string | null
@@ -208,11 +211,13 @@ export type Database = {
           phone?: string | null
           registered_at?: string | null
           role?: Database["public"]["Enums"]["customer_role"]
+          surname?: string
         }
         Update: {
           auth_user_id?: string | null
           created_at?: string
           email?: string | null
+          first_name?: string
           id?: string
           invite_expires_at?: string | null
           invite_token?: string | null
@@ -220,6 +225,7 @@ export type Database = {
           phone?: string | null
           registered_at?: string | null
           role?: Database["public"]["Enums"]["customer_role"]
+          surname?: string
         }
         Relationships: []
       }
@@ -518,16 +524,30 @@ export type Database = {
           push_secret: string
         }[]
       }
-      register_customer: {
-        Args: { p_code: string; p_name: string; p_phone: string }
-        Returns: string
-      }
+      register_customer:
+        | {
+            Args: {
+              p_code: string
+              p_first_name: string
+              p_phone: string
+              p_surname: string
+            }
+            Returns: string
+          }
+        | {
+            Args: { p_code: string; p_name: string; p_phone: string }
+            Returns: string
+          }
       save_push_subscription: {
         Args: { p_auth: string; p_endpoint: string; p_p256dh: string }
         Returns: undefined
       }
       send_cutoff_reminders: { Args: never; Returns: number }
       set_registration_code: { Args: { p_code: string }; Returns: undefined }
+      split_customer_name: {
+        Args: { p_name: string }
+        Returns: Record<string, unknown>
+      }
       top_up: {
         Args: { p_amount: number; p_customer_id: string; p_note?: string }
         Returns: string

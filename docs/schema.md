@@ -28,6 +28,7 @@ write (booking, cancelling, accepting an invite) and every credit change goes th
 | `20261127080341_customer_registered_notification.sql` | The `customer_registered` notification kind; `notify_customer_registered()` and its trigger on `customers`, so a registration notifies the trainer ([rpcs.md](rpcs.md#helpers), [notifications.md](notifications.md#event-notifications)). |
 | `20261127081812_delete_customer.sql` | `delete_customer()` and its grants: the trainer deletes a customer record that has no history ([rpcs.md](rpcs.md#delete_customer)). |
 | `20261128172919_registration_settings_grants.sql` | Explicit table grants the hosted project needs: `select` on `registration_settings` to `authenticated`; `select, insert, update, delete` on every table and `select` on both views to `service_role` (see [Grants](#grants)). |
+| `20261203132044_customer_name_parts.sql` | `customers.first_name` and `customers.surname`, backfilled from `name`; `split_customer_name()`, `sync_customer_name()` and the trigger `customers_sync_name`; the four-argument `register_customer()` and its grants ([Names](#names), [rpcs.md](rpcs.md#register_customer), [ADR 0024](adr/0024-customers-have-a-first-name-and-a-surname.md)). |
 
 ## Enums
 
@@ -51,7 +52,9 @@ A person who trains at the gym, or the trainer. May or may not have an app accou
 | Column | Type | Notes |
 |---|---|---|
 | `id` | uuid | PK |
-| `name` | text | not null |
+| `name` | text | not null; the shown name, always `first_name` and `surname` joined ([Names](#names)) |
+| `first_name` | text | not null, default `''`; never blank after a write that recomputes the parts ([Names](#names)) |
+| `surname` | text | not null, default `''`; `''` for a one-word name |
 | `phone` | text | |
 | `email` | text | contact only; not proof of identity (ADR 0006) |
 | `role` | customer_role | not null, default `customer` |
@@ -60,6 +63,52 @@ A person who trains at the gym, or the trainer. May or may not have an app accou
 | `invite_expires_at` | timestamptz | token expiry (7 days) |
 | `created_at` | timestamptz | |
 | `registered_at` | timestamptz | set by `register_customer()` when the person registered themselves; null for records the trainer created. An insert with it set notifies the trainer ([Triggers](#triggers)) |
+
+#### Names
+
+`name`, `first_name` and `surname` always agree: `name` is `first_name` and `surname` joined
+with one space, and only `first_name` when `surname` is `''` ([ADR
+0024](adr/0024-customers-have-a-first-name-and-a-surname.md)).
+
+The split rule, in `public.split_customer_name(p_name text, out first_name text, out surname
+text)`:
+
+1. Replace every run of spaces, tabs, CR and LF with one space, then trim spaces at both ends.
+   Only these four characters count as blanks. Any other character, for example a non-breaking
+   space (U+00A0), is part of a word.
+2. If no space is left, the whole text is `first_name` and `surname` is `''`.
+3. Otherwise everything before the last space is `first_name`, and the last word is `surname`.
+
+So `'  Ana   Marija Novak '` gives `'Ana Marija'` and `'Novak'`, and `'Ana'` gives `'Ana'` and
+`''`. Only blanks give `''` and `''`; null gives null and null. The function is `language sql
+immutable`, security invoker, `search_path = ''`, and nobody but its owner may execute it.
+
+The before trigger `customers_sync_name` (`sync_customer_name()`) keeps the three columns equal:
+
+- **Insert:** if `first_name` is given (not blank after trimming), the parts are used.
+  Otherwise the parts are split from `name`. This is the path of the old app, which inserts
+  only `name`, `phone` and `email`; `first_name` then holds its default `''`.
+- **Update:** if `first_name` or `surname` changed (`is distinct from` the old value), the parts
+  are used. Otherwise, if `name` changed, the parts are split from it again. If both changed in
+  one statement, the parts win. An update that changes none of the three leaves them alone.
+- When the parts are used, each one has its whitespace collapsed and is trimmed as in step 1,
+  and a null `surname` becomes `''`.
+- Either way `name` is then rewritten as the joined parts, so `name` is always normalized: a
+  name written with extra spaces is stored without them.
+- If `first_name` is blank (or null) at that point, the write fails with
+  `AMRAP_INVALID_ARGUMENT` (SQLSTATE `P0001`). This covers a blank or missing `name` with no
+  `first_name`, and an update to a blank `first_name` or `name`. The app's customer form and
+  both `register_customer()` forms already refuse a blank name, so they never hit it.
+
+The migration backfilled every row, the trainer's too, with the split rule before it created
+the trigger, and rewrote `name` as the joined parts. An existing name with extra spaces lost
+them. The backfill raises nothing, so a blank legacy name keeps a blank `first_name`. An update of
+other columns on such a row (an invite, its accept, a relink) still succeeds, because it does
+not recompute the parts. An update of its name or parts must give a first name.
+
+No pgTAP test covers the backfill: the seeds load after the migrations, so in tests the
+backfill runs on an empty table. It is checked by reading the migration and by an owner
+preview of the live data before the merge.
 
 Invite status is derived, not stored: **linked** when `auth_user_id` is not null, **pending**
 when `invite_token` is not null and `invite_expires_at > now()`, otherwise **none**.
@@ -245,6 +294,11 @@ through `delete_customer()`. It checks for history first, so the app gets
 The record's notifications cascade ([rpcs.md](rpcs.md#delete_customer)).
 
 ## Triggers
+
+`customers_sync_name` on `customers` (`before insert or update`, `for each row`,
+`sync_customer_name()`, `security definer`, `search_path = ''`, execute revoked from `public`,
+`anon`, `authenticated` and `service_role`) keeps the name columns equal; it raises
+`AMRAP_INVALID_ARGUMENT` for a blank name ([Names](#names)). It touches only the new row.
 
 Notification triggers (ADR 0009, [notifications.md](notifications.md#event-notifications)), all
 `for each row`, executing `security definer` functions that never raise:

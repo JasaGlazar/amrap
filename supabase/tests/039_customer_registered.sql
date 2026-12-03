@@ -5,7 +5,7 @@
 -- registration (a failed dispatch keeps the row undispatched, as for the other kinds).
 begin;
 
-select plan(19);
+select plan(20);
 
 -- Fixtures ---------------------------------------------------------------------------------
 
@@ -17,7 +17,8 @@ insert into fx (key, id) values
   ('user_two', tests.create_user('regnotify-two@test.local')),
   ('user_nosub', tests.create_user('regnotify-nosub@test.local')),
   ('user_broken', tests.create_user('regnotify-broken@test.local')),
-  ('user_failing', tests.create_user('regnotify-failing@test.local'));
+  ('user_failing', tests.create_user('regnotify-failing@test.local')),
+  ('user_parts', tests.create_user('regnotify-parts@test.local'));
 
 with c as (
   insert into public.customers (name, role, auth_user_id)
@@ -123,6 +124,19 @@ select set_eq(
   $$select data ->> 'customer_name' from mine$$,
   $$values ('Regnotify One'), ('Regnotify Two')$$,
   'each registration has its own notification');
+
+-- The four-argument form -------------------------------------------------------------------
+
+select tests.authenticate_as((select id from fx where key = 'user_parts'));
+insert into registered
+  select 'parts', public.register_customer(' Regnotify ', ' Parts ', '041 000 000', 'regnotify-code-1');
+select tests.clear_authentication();
+select set_eq(
+  $$select customer_id, data from mine where (data ->> 'customer_id')::uuid = (select id from registered where key = 'parts')$$,
+  $$select (select id from trainer_recipient),
+           jsonb_build_object('customer_id', (select id from registered where key = 'parts'),
+                              'customer_name', 'Regnotify Parts')$$,
+  'a four-argument registration notifies the trainer with the name built from the parts');
 
 -- No trainer device ------------------------------------------------------------------------
 

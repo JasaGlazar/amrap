@@ -23,7 +23,7 @@ app relies on.
   the caller's auth user, so `service_role` has no use for it). The grant is not the protection: `materialize_recurring()` is granted to
   `authenticated` so the trainer can call it, and its role check inside rejects everyone else.
   The private helpers `materialize_rule()`, `push_config()`, `dispatch_notifications()` and
-  `enqueue_notification()` and the notification trigger functions are granted to nobody.
+  `enqueue_notification()`, `split_customer_name()` and the trigger functions are granted to nobody.
 - Times are `timestamptz`. Weekday and start time of a slot template are interpreted in
   `settings.timezone` (weekday 0 = Monday, see [schema.md](schema.md#slot_templates)).
 
@@ -32,7 +32,7 @@ app relies on.
 | Token | Meaning | Raised by |
 |---|---|---|
 | `AMRAP_FORBIDDEN` | The caller's role does not allow this call, a customer acts on someone else's record or gives a cancel reason (`cancel`), or (`accept_invite`, `register_customer`) there is no signed-in user | all except `charge_due_appointments`, `send_cutoff_reminders`, `prune_cron_history` and `claim_notifications` |
-| `AMRAP_INVALID_ARGUMENT` | A required argument is missing, out of range, or not allowed in this combination (for `create_invite`: the record is not a customer record; for `cancel` and `cancel_occurrence`: a reason over 200 characters; for `register_customer`: a name or phone out of range; for `set_registration_code`: a code under 8 characters) | `book`, `cancel`, `undo_cancel`, `cancel_occurrence`, `top_up`, `adjust`, `create_invite`, `materialize_recurring`, `save_push_subscription`, `register_customer`, `set_registration_code`, `delete_customer` |
+| `AMRAP_INVALID_ARGUMENT` | A required argument is missing, out of range, or not allowed in this combination (for `create_invite`: the record is not a customer record; for `cancel` and `cancel_occurrence`: a reason over 200 characters; for `register_customer`: a name, first name, surname or phone out of range; for `set_registration_code`: a code under 8 characters; the trigger `customers_sync_name` also raises it for a direct write that leaves a customer with a blank name, see [schema.md](schema.md#names)) | `book`, `cancel`, `undo_cancel`, `cancel_occurrence`, `top_up`, `adjust`, `create_invite`, `materialize_recurring`, `save_push_subscription`, `register_customer`, `set_registration_code`, `delete_customer` |
 | `AMRAP_NOT_FOUND` | The referenced customer, slot template, appointment or recurring rule does not exist | `book`, `cancel`, `undo_cancel`, `cancel_occurrence`, `top_up`, `adjust`, `create_invite`, `activate_rule`, `deactivate_rule`, `delete_customer` |
 | `AMRAP_SLOT_INACTIVE` | The slot template is deactivated | `book`, `undo_cancel`, `cancel_occurrence` |
 | `AMRAP_IN_PAST` | A customer tried to book a start that is not in the future | `book` |
@@ -322,8 +322,18 @@ public.accept_invite(p_token text) returns uuid
 ## register_customer
 
 ```sql
-public.register_customer(p_name text, p_phone text, p_code text) returns uuid
+public.register_customer(p_first_name text, p_surname text, p_phone text, p_code text) returns uuid
+public.register_customer(p_name text, p_phone text, p_code text) returns uuid  -- deprecated
 ```
+
+Two forms exist side by side. The four-argument form (`20261203132044_customer_name_parts.sql`)
+takes the name in two parts. The three-argument form is the one the app calls today. It is
+**deprecated**: it stays, unchanged in behaviour and grants, until every installed app uses the
+new form, and a later release removes it ([ADR
+0024](adr/0024-customers-have-a-first-name-and-a-surname.md)). Both are `text` only, but
+PostgREST picks the form by the argument names in the request (`p_first_name` and `p_surname`
+against `p_name`), and in SQL they differ in the number of arguments, so a call cannot reach
+the wrong one. Neither form has argument defaults.
 
 - **Who may call:** any signed-in (`authenticated`) user who has no customer record yet,
   typically one who just signed up on the registration page ([ADR 0021](adr/0021-customers-register-with-a-gym-code.md)).
@@ -336,15 +346,21 @@ public.register_customer(p_name text, p_phone text, p_code text) returns uuid
      same way, with the same detail text. The code is checked before the name and phone, so
      invalid fields with a wrong code still get `AMRAP_REGISTRATION_CLOSED` and the answer
      never confirms a code.
-  4. `p_name` trimmed must be 2 to 80 characters and `p_phone` trimmed 6 to 30 characters;
-     null counts as empty (`AMRAP_INVALID_ARGUMENT`).
+  4. Four-argument form: `p_first_name` and `p_surname` trimmed must each be 1 to 40
+     characters, checked in that order. Three-argument form: `p_name` trimmed must be 2 to 80
+     characters. Then, in both forms, `p_phone` trimmed must be 6 to 30 characters. Null
+     counts as empty (`AMRAP_INVALID_ARGUMENT`). Trimming removes spaces, tabs, CR and LF at
+     both ends.
 - **Concurrency:** two calls by the same user at once both pass step 2. The second insert hits
   the unique `auth_user_id`, and the `unique_violation` is reported as `AMRAP_ALREADY_LINKED`,
   so exactly one record exists. No row is locked.
 - **Side effects:** inserts one `customers` row with `role = 'customer'` (always; nothing the
-  caller passes changes it), the trimmed name and phone, `email` from `auth.users` for the
-  caller, `auth_user_id = auth.uid()` and `registered_at = now()`. Returns its id. The email is
-  not confirmed and stays contact data only (ADR 0006). The trainer is notified
+  caller passes changes it), the trimmed name and phone (the four-argument form inserts
+  `first_name` and `surname`; the three-argument form inserts `name`; the trigger
+  `customers_sync_name` fills the other columns, see [schema.md](schema.md#names)), `email`
+  from `auth.users` for the caller, `auth_user_id = auth.uid()` and `registered_at = now()`.
+  Returns its id. The email is not confirmed and stays contact data only (ADR 0006). The
+  trainer is notified
   (`customer_registered`) by trigger and best effort
   ([notifications.md](notifications.md#event-notifications)).
 - **Diagram:** [architecture/auth-invite-flow.md](architecture/auth-invite-flow.md#registration-with-the-gym-code).
@@ -656,6 +672,20 @@ grant for the role that fires it). See [notifications.md](notifications.md#event
   direct trainer insert could also set it (the trainer's table policy allows it). The app never
   does that; if it did, the trigger would fire too.
 
-Each trigger function, like `enqueue_notification` itself, catches every error and reports it
-with `raise warning`, so a notification problem never fails `book`, `cancel`, `undo_cancel`,
-`cancel_occurrence`, `deactivate_rule`, `top_up`, `adjust` or `register_customer`.
+Name helpers, defined in `20261203132044_customer_name_parts.sql`, executable by nobody but
+their owner (execute revoked from `public`, `anon`, `authenticated` and `service_role`). The
+rules are in [schema.md](schema.md#names).
+
+- `public.split_customer_name(p_name text, out first_name text, out surname text)` —
+  `language sql immutable`, security invoker, `search_path = ''`. Splits a name at the last
+  space after collapsing whitespace. Used by the migration's backfill and by the trigger below.
+- `public.sync_customer_name() returns trigger` — trigger `customers_sync_name` (`before insert
+  or update` on `customers`), `security definer` with `search_path = ''` (it calls
+  `split_customer_name()`, which the API roles may not execute), and it touches only the new
+  row. Keeps `name`, `first_name` and `surname` equal. Unlike the notification triggers it
+  raises: `AMRAP_INVALID_ARGUMENT` when the row would have a blank first name.
+
+Each notification trigger function, like `enqueue_notification` itself, catches every error
+and reports it with `raise warning`, so a notification problem never fails `book`, `cancel`,
+`undo_cancel`, `cancel_occurrence`, `deactivate_rule`, `top_up`, `adjust` or
+`register_customer`.
