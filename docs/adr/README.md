@@ -31,6 +31,7 @@ of it changes).
 | [0021](0021-customers-register-with-a-gym-code.md) | Customers register themselves with a gym code | Accepted |
 | [0022](0022-merge-to-main-deploys.md) | A merge to main deploys the app and the database | Accepted |
 | [0023](0023-customers-book-when-the-trainer-turns-it-on.md) | Customers book when the trainer turns it on | Accepted |
+| [0024](0024-customers-have-a-first-name-and-a-surname.md) | Customers have a first name and a surname | Accepted |
 
 ## Template
 

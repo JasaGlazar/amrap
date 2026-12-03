@@ -119,10 +119,21 @@ export function makeSession(userId: string): Session {
   return { access_token: 'token', user: { id: userId } } as unknown as Session;
 }
 
+// The database's split_customer_name() rule: the last word is the surname.
+function splitName(name: string): { first_name: string; surname: string } {
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .filter((word) => word !== '');
+  if (words.length < 2) return { first_name: words.join(''), surname: '' };
+  return { first_name: words.slice(0, -1).join(' '), surname: words[words.length - 1] };
+}
+
 export function makeCustomer(overrides: Partial<CustomerRow>): CustomerRow {
   return {
     id: 'customer-1',
     name: 'Test',
+    ...splitName(overrides.name ?? 'Test'),
     email: null,
     phone: null,
     role: 'customer',

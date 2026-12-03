@@ -164,8 +164,9 @@ select set_eq(
            ('appointments', 'appointments_notify_cancelled_by_trainer'),
            ('appointments', 'appointments_notify_booking_restored'),
            ('credit_transactions', 'credit_transactions_notify_credit_change'),
-           ('customers', 'customers_notify_registered')$$,
-  'the six notification triggers exist');
+           ('customers', 'customers_notify_registered'),
+           ('customers', 'customers_sync_name')$$,
+  'the six notification triggers and the customers name trigger exist');
 
 -- Bookings ---------------------------------------------------------------------------------
 

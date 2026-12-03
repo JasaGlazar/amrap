@@ -14,7 +14,9 @@ identities. `notifications` is the push log (ADR 0009): one row per push the dat
 to send, unique per `(kind, appointment_id)`, closed to the API. `registration_settings` holds
 the gym code in one row; only the trainer can read it, and it changes only through
 `set_registration_code()` (ADR 0021). It has no relationships. `customers.registered_at` is set
-when a person registered themselves and is null for records the trainer created. All tables are
+when a person registered themselves and is null for records the trainer created.
+`customers.name` is always `first_name` and `surname` joined with one space; a trigger keeps the
+three equal (ADR 0024, [schema.md](../schema.md#names)). All tables are
 under RLS and all credit and capacity changes go through RPCs. Column lists show the main
 fields; the migration is the exact definition and `docs/schema.md` is the reference.
 
@@ -22,7 +24,9 @@ fields; the migration is the exact definition and `docs/schema.md` is the refere
 erDiagram
     customers {
         uuid id PK
-        text name
+        text name "first_name and surname joined"
+        text first_name "not blank"
+        text surname "empty for a one-word name"
         text phone
         text email
         customer_role role "trainer or customer"
