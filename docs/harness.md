@@ -258,7 +258,7 @@ full list of the files.
 
 | File | Covers |
 |---|---|
-| `app/src/pages/register.test.tsx` | the registration page: no code shows the scan-the-QR copy and no form, signed out (no sign-out link) and signed in without a record (a sign-out link that signs out); the fields signed out (all required, the phone keyboard, autofill hints) and signed in without a record (name and phone only); name, phone and password checks before any request, with the trimmed bounds; sign-up, `register_customer` with the trimmed fields and the code, then the customer Home; a sign-up with no session; an existing account with the right password (registered), with the wrong password (a link to sign in) and with a record already (ends on Home); other sign-up and sign-in errors; a refused code shows the closed copy and the short form, and a retry calls `register_customer` again with no new sign-up; a failed customer lookup shows the lookup-failed page and no form; a linked user sent to the customer Home |
+| `app/src/pages/register.test.tsx` | the registration page: no code shows the scan-the-QR copy and no form, signed out (no sign-out link) and signed in without a record (a sign-out link that signs out); the fields signed out (all required, the phone keyboard, autofill hints) and signed in without a record (first name, surname and phone only); first name, surname, phone and password checks before any request, with the trimmed bounds (1 to 40 for each name); sign-up, the four-argument `register_customer` with the trimmed fields and the code, then the customer Home; a sign-up with no session; an existing account with the right password (registered), with the wrong password (a link to sign in) and with a record already (ends on Home); other sign-up and sign-in errors; a refused code shows the closed copy and the short form, and a retry calls `register_customer` again with no new sign-up; a failed customer lookup shows the lookup-failed page and no form; a linked user sent to the customer Home |
 
 ### Browser tests
 
@@ -334,8 +334,9 @@ How the fixtures in `app/e2e/fixtures.ts` make data:
   the service-role client. It gives the test no value: naming it in the test arguments is enough.
   It reads the stored value first and writes it back after the test, also when the test fails. It
   fails when the read or the write fails.
-- `registrant`: a unique email `e2e-<random>@test.local`, a password, a name and a phone for a
-  person who signs up through the app. It makes no data itself. After the test it finds the
+- `registrant`: a unique email `e2e-<random>@test.local`, a password, a first name, a surname, the
+  joined name and a phone for a person who signs up through the app. It makes no data itself.
+  After the test it finds the
   auth user by the email (it reads every page of the admin user list). When a customer row is
   linked to that user, it first deletes the trainer's `customer_registered` notification for
   that customer (`data->>'customer_id'`). The trigger writes it only when push is set up locally

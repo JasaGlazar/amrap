@@ -114,7 +114,7 @@ in the future stays in History and is also offered for undo on Home.
 | `topUp(client, customerId, amount, note)` | `top_up` | `p_customer_id`, `p_amount`, `p_note` (omitted when null) |
 | `adjust(client, customerId, amount, note)` | `adjust` | same as `topUp` |
 | `createInvite(client, customerId)` | `create_invite` | `p_customer_id`; `data` is the token |
-| `registerCustomer(client, { name, phone, code })` | `register_customer` | `p_name` and `p_phone` (both trimmed), `p_code`; `data` is the new customer id. The database checks the code and the lengths (`AMRAP_REGISTRATION_CLOSED`, `AMRAP_INVALID_ARGUMENT`). In `data/registration.ts`. |
+| `registerCustomer(client, { firstName, surname, phone, code })` | `register_customer` | `p_first_name`, `p_surname` and `p_phone` (all trimmed), `p_code` (the four-argument form, [ADR 0024](adr/0024-customers-have-a-first-name-and-a-surname.md)); `data` is the new customer id. The database checks the code and the lengths (`AMRAP_REGISTRATION_CLOSED`, `AMRAP_INVALID_ARGUMENT`). In `data/registration.ts`. |
 | `setRegistrationCode(client, code)` | `set_registration_code` | `p_code`, a string of 8 or more characters or null, which clears the code and closes registration; `data` is null. The generated type has `p_code: string`, so the call casts null. In `data/registration.ts`, with `newRegistrationCode()`, which makes a random URL-safe code of 24 characters. |
 | `deleteCustomer(client, customerId)` | `delete_customer` | `p_customer_id`; `data` is null. The database decides whether the record may go (`AMRAP_NOT_DELETABLE`) |
 | `activateRule(client, ruleId)` / `deactivateRule(client, ruleId)` | `activate_rule` / `deactivate_rule` | `p_rule_id`; `data` is the number inserted / cancelled |

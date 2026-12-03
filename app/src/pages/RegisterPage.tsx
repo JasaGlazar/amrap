@@ -8,7 +8,7 @@ import { LookupFailedPage } from './LookupFailedPage';
 import { BrandMark } from './shared/BrandMark';
 
 const MIN_PASSWORD_LENGTH = 6; // matches minimum_password_length in supabase/config.toml
-const NAME_LENGTH = { min: 2, max: 80 }; // the bounds register_customer checks
+const NAME_LENGTH = { min: 1, max: 40 }; // the bounds register_customer checks
 const PHONE_LENGTH = { min: 6, max: 30 };
 
 function lengthWithin(value: string, { min, max }: { min: number; max: number }): boolean {
@@ -21,7 +21,8 @@ export function RegisterPage() {
   const code = (params.get('koda') ?? '').trim();
   const { loading, session, customer, lookupFailed, refresh } = useAuth();
   const navigate = useNavigate();
-  const [name, setName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [surname, setSurname] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -59,7 +60,8 @@ export function RegisterPage() {
     event.preventDefault();
     setError(null);
     setAccountExists(false);
-    if (!lengthWithin(name, NAME_LENGTH)) return setError(t.register.nameLength);
+    if (!lengthWithin(firstName, NAME_LENGTH)) return setError(t.register.firstNameLength);
+    if (!lengthWithin(surname, NAME_LENGTH)) return setError(t.register.surnameLength);
     if (!lengthWithin(phone, PHONE_LENGTH)) return setError(t.register.phoneLength);
     if (!signedIn) {
       if (password.length < MIN_PASSWORD_LENGTH) return setError(t.register.passwordTooShort);
@@ -70,7 +72,7 @@ export function RegisterPage() {
     try {
       if (!signedIn && !(await signUpOrSignIn())) return;
 
-      const result = await registerCustomer(supabase, { name, phone, code });
+      const result = await registerCustomer(supabase, { firstName, surname, phone, code });
       if (!result.ok) return setError(result.message);
 
       // The provider cached "not linked" while the account was being created; reload it.
@@ -103,13 +105,23 @@ export function RegisterPage() {
           <p>{signedIn ? t.register.finishIntro : t.register.intro}</p>
           <form onSubmit={onSubmit} className="form">
             <label>
-              {t.register.name}
+              {t.register.firstName}
               <input
                 type="text"
-                autoComplete="name"
+                autoComplete="given-name"
                 required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+              />
+            </label>
+            <label>
+              {t.register.surname}
+              <input
+                type="text"
+                autoComplete="family-name"
+                required
+                value={surname}
+                onChange={(e) => setSurname(e.target.value)}
               />
             </label>
             <label>

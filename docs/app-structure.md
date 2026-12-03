@@ -188,9 +188,11 @@ vi.mock('./lib/supabase', async () => ({
   token), `delete_customer` (removes the row, `AMRAP_NOT_FOUND` when there is none),
   `register_customer` (refuses with `AMRAP_FORBIDDEN` when there is no session, with
   `AMRAP_ALREADY_LINKED` when `db.customer` is set, and with `AMRAP_REGISTRATION_CLOSED` unless
-  `p_code` equals `db.registrationCode`, which `resetFake` sets to null; otherwise sets
-  `db.customer` to a new record linked to the session's user and returns its id; it never
-  returns `AMRAP_INVALID_ARGUMENT`, because the page checks name and phone before the call),
+  `p_code` equals `db.registrationCode`, which `resetFake` sets to null; takes the four-argument
+  form: trims `p_first_name`, `p_surname` and `p_phone` and returns `AMRAP_INVALID_ARGUMENT`
+  unless they are 1 to 40, 1 to 40 and 6 to 30 characters, as the SQL does; otherwise sets
+  `db.customer` to a new record linked to the session's user, with `name` joined from the
+  parts, and returns its id),
   `set_registration_code` (the trainer only, else `AMRAP_FORBIDDEN`; a code under 8
   characters gets `AMRAP_INVALID_ARGUMENT`; otherwise sets `db.registrationCode`, null
   included),

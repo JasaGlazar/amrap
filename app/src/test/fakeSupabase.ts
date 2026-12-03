@@ -461,16 +461,33 @@ function fakeDeleteCustomer(args: Row): Result {
   return { data: null, error: null };
 }
 
+function trimBlanks(value: unknown): string {
+  return typeof value === 'string' ? value.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '') : '';
+}
+
 function fakeRegisterCustomer(args: Row): Result {
   if (db.session === null) return { data: null, error: { message: 'AMRAP_FORBIDDEN: x' } };
   if (db.customer !== null) return { data: null, error: { message: 'AMRAP_ALREADY_LINKED: x' } };
   if (db.registrationCode === null || args.p_code !== db.registrationCode) {
     return { data: null, error: { message: 'AMRAP_REGISTRATION_CLOSED: x' } };
   }
+  const firstName = trimBlanks(args.p_first_name);
+  const surname = trimBlanks(args.p_surname);
+  const phone = trimBlanks(args.p_phone);
+  const invalid = [
+    [firstName, 1, 40],
+    [surname, 1, 40],
+    [phone, 6, 30],
+  ].some(
+    ([value, min, max]) => String(value).length < Number(min) || String(value).length > Number(max),
+  );
+  if (invalid) return { data: null, error: { message: 'AMRAP_INVALID_ARGUMENT: x' } };
   db.customer = makeCustomer({
     id: `customers-${nextId++}`,
-    name: String(args.p_name),
-    phone: String(args.p_phone),
+    name: `${firstName} ${surname}`,
+    first_name: firstName,
+    surname,
+    phone,
     auth_user_id: db.session.user.id,
     registered_at: new Date().toISOString(),
   });
