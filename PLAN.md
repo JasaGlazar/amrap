@@ -25,7 +25,7 @@ attendance event anymore; every booked session is charged the same way (see Char
 | Zero credits | Negative balances allowed; shown in red; trainer dashboard lists debtors. No blocking. |
 | Recurrence | Recurring rules reference a slot template and materialize concrete appointment instances ~4 weeks ahead via a scheduled job. Trainer owns rules; customers book one-offs. |
 | Slots | The trainer defines the weekly grid as slot templates: weekday, start time, duration (default 60 min, any value allowed), capacity (default 5). Duration and capacity are configurable per slot. |
-| Booking model | Customers self-book open slots when the trainer turns the switch on (ADR 0023; default off) against the slot's own capacity and cancel in-app (cutoff default 5 h, configurable). No rescheduling after the cutoff: before it, reschedule = free cancel + new booking; after it, the cancel is late (charged) and any new booking is separate. Trainer has blackout/block tools. |
+| Booking model | Customers self-book open slots when the trainer turns the switch on (ADR 0023; default off) against the slot's own capacity and cancel in-app (cutoff default 8 h per ADR 0018, configurable). No rescheduling after the cutoff: before it, reschedule = free cancel + new booking; after it, the cancel is late (charged) and any new booking is separate. Trainer has blackout/block tools. |
 | Onboarding | Trainer-invite only (single-use expiring links). Customer records can exist without an app account (trainer tracks them manually). |
 | Notifications | Best-effort web push (VAPID). Trainer: bookings/cancellations. Customer: pre-cutoff reminder (their only warning before a charge), top-ups, adjustments. Home-screen install is part of onboarding (required for iOS push). |
 | Backend | Supabase free tier: Postgres, Auth, RLS, edge functions, pg_cron. (Firebase rejected: scheduled functions need paid Blaze plan; Firestore fits the transactional ledger poorly.) |
@@ -164,5 +164,5 @@ A set of repo conventions and gates, not tooling for its own sake.
 
 1. Does the trainer want any veto over self-bookings? (default: no)
 
-Decided defaults: cutoff 5 h, slot 60 min, capacity 5 per slot, charge at session start,
+Decided defaults: cutoff 8 h (ADR 0018 changed it from 5 h), slot 60 min, capacity 5 per slot, charge at session start,
 late cancel charged at cancel time.
