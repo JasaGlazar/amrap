@@ -2,7 +2,7 @@
 
 This page describes how a customer books an open slot when customer booking is on. `book(p_customer_id, p_starts_at, p_slot_template_id)` is a
 `SECURITY DEFINER` RPC that runs in one transaction: it checks the caller books for themselves
-and, for a customer, that `settings.customer_booking_enabled` is true (ADR 0018),
+and, for a customer, that `settings.customer_booking_enabled` is true (ADR 0018; the trainer's switch, ADR 0023),
 validates the template (active, start in the future, on the template's weekday and start time
 in `settings.timezone`), takes a transaction-scoped advisory lock on the slot occurrence so
 concurrent bookings, materialization, `cancel_occurrence()` and `undo_cancel()` are serialized, rejects an

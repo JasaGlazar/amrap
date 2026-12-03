@@ -234,18 +234,26 @@ Then run the checks above.
 
 ## Turn customer booking on
 
-Customers cannot book their own slots in the first release
-([ADR 0018](adr/0018-customers-do-not-book-in-first-release.md)). Customers always see the
-calendar with the free places of each session, but it has no book buttons. `book()` refuses
-customers with `AMRAP_BOOKING_DISABLED`. The trainer still books for everyone. To let customers
-book, run this in the SQL editor:
+The trainer turns customer booking on and off in the app
+([ADR 0023](adr/0023-customers-book-when-the-trainer-turns-it-on.md)). The default is off.
+
+1. Sign in as the trainer.
+2. Open **Nastavitve**, tab **Odpoved**.
+3. Tap **Stranke lahko same rezervirajo termine**. The switch saves at once.
+
+While it is off, customers see the calendar with the free places of each session, but it has no
+book buttons, and `book()` refuses customers with `AMRAP_BOOKING_DISABLED`. The trainer still
+books for everyone. While it is on, customers book and cancel on their own by the rules in the
+ADR. A customer sees the change the next time the calendar loads. Bookings that already exist
+stay booked when the switch goes off.
+
+Fallback, only when the app cannot reach the setting: run this in the SQL editor.
 
 ```sql
 update public.settings set customer_booking_enabled = true where id = 1;
 ```
 
-The setting only adds the book buttons. A customer sees them the next time the calendar loads.
-To turn booking off again, set the column to `false`; bookings that already exist stay booked.
+To turn booking off again, set the column to `false`.
 
 ## Database size check
 

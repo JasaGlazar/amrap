@@ -24,7 +24,7 @@ Slovenian, but identifiers and docs use the English terms below.
 - **rule activation** — the trainer switching a recurring rule on (`activate_rule`, which materializes it at once) or off (`deactivate_rule`, which cancels its future `booked` instances as `cancelled_by_trainer`, without charge). Reactivating does not bring back instances that were cancelled.
 - **occupancy** — the number of live (`booked` + `charged`) appointments in a slot; customers read it from the view `slot_occupancy` (counts only) to see remaining capacity.
 - **ad-hoc appointment** — a trainer-created appointment with no slot template (`slot_template_id` is null, `source = 'trainer'`).
-- **booking setting** — `settings.customer_booking_enabled`, the switch that lets customers book their own slots; default false. Turned on by a database change (`docs/runbook.md`); the trainer and materialization book whatever it says.
+- **booking setting** — `settings.customer_booking_enabled`, the switch that lets customers book their own slots; default false. The trainer turns it on and off in **Nastavitve**, tab **Odpoved** ([ADR 0023](docs/adr/0023-customers-book-when-the-trainer-turns-it-on.md)); the trainer and materialization book whatever it says.
 - **blocked period** — a trainer-defined time range (holiday, closure) in which booking is not allowed; table `blocked_periods`.
 - **debtor** — a customer whose `customer_balances` row has balance < 0; shown in red and listed on the trainer dashboard, never blocked.
 - **invite** — a single-use, expiring (7 days) token a trainer generates with `create_invite` and a customer redeems with `accept_invite` to link an account to their customer record.
@@ -44,7 +44,7 @@ Slovenian, but identifiers and docs use the English terms below.
 
 - One charge per appointment, enforced by a partial unique index on `credit_transactions(appointment_id)` for types `session` and `late_cancel`.
 - Negative balances are allowed; they are shown, never blocked.
-- Customers book only when `settings.customer_booking_enabled` is true.
+- Customers book only when `settings.customer_booking_enabled` is true. The trainer sets it with a switch in Settings (ADR 0023).
 - Nobody logs attendance. A booked appointment that is not cancelled before the cutoff is charged.
 - The trainer may cancel any `booked` or `charged` appointment at any time without charge (`cancelled_by_trainer`); an existing charge is refunded.
 - A `cancelled_late` appointment cannot be cancelled again; the trainer waives a late-cancel charge with `adjust(+1, note)`.

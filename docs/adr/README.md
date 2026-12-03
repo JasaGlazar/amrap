@@ -25,11 +25,12 @@ of it changes).
 | [0015](0015-trainer-cancel-notifies-customer.md) | A trainer cancel notifies the customer, with an optional reason | Accepted |
 | [0016](0016-cancel-occurrence-closes-it.md) | Cancelling a whole session closes it with a blocked period | Accepted |
 | [0017](0017-centred-wide-views.md) | Centred wide views | Accepted |
-| [0018](0018-customers-do-not-book-in-first-release.md) | Customers do not book in the first release | Accepted |
+| [0018](0018-customers-do-not-book-in-first-release.md) | Customers do not book in the first release | Superseded in part by 0023 |
 | [0019](0019-customers-see-the-calendar-read-only.md) | Customers see the calendar read-only | Accepted |
 | [0020](0020-playwright-browser-tests.md) | Playwright browser tests against the built app and the local stack | Accepted |
 | [0021](0021-customers-register-with-a-gym-code.md) | Customers register themselves with a gym code | Accepted |
 | [0022](0022-merge-to-main-deploys.md) | A merge to main deploys the app and the database | Accepted |
+| [0023](0023-customers-book-when-the-trainer-turns-it-on.md) | Customers book when the trainer turns it on | Accepted |
 
 ## Template
 
