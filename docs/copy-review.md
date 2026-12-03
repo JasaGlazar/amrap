@@ -126,7 +126,7 @@ is a question below.
 | `register.password` | Geslo |  |
 | `register.confirmPassword` | Ponovite geslo |  |
 | `register.submit` | Ustvari račun | Novo: gumb za nov račun (enako kot pri povabilu). |
-| `register.finish` | Dokončaj registracijo | Novo: gumb, ko je oseba že prijavljena in vpiše samo ime in telefon. |
+| `register.finish` | Dokončaj registracijo | Novo: gumb, ko je oseba že prijavljena in vpiše samo ime, priimek in telefon. |
 | `register.submitting` | Pošiljanje … | Novo: gumb med pošiljanjem. V redu, ali raje »Ustvarjanje računa …«? |
 | `register.firstNameLength` | Vpišite ime (največ 40 znakov). | Issue #37: nadomesti `register.nameLength`. Presledki na začetku in koncu se ne štejejo; prazno ime je zavrnjeno. |
 | `register.surnameLength` | Vpišite priimek (največ 40 znakov). | Issue #37: novo, enako kot za ime. Pri registraciji priimek ne sme biti prazen. |

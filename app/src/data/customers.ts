@@ -102,8 +102,14 @@ export function createCustomer(
     surname: fields.surname,
     phone: fields.phone,
     email: fields.email,
-  } as TablesInsert<'customers'>;
-  return runAction(() => client.from('customers').insert(row).select('id').single());
+  } satisfies Omit<TablesInsert<'customers'>, 'name'>;
+  return runAction(() =>
+    client
+      .from('customers')
+      .insert(row as TablesInsert<'customers'>)
+      .select('id')
+      .single(),
+  );
 }
 
 export function updateCustomer(

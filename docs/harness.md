@@ -336,8 +336,8 @@ How the fixtures in `app/e2e/fixtures.ts` make data:
   fails when the read or the write fails.
 - `registrant`: a unique email `e2e-<random>@test.local`, a password, a first name, a surname, the
   joined name and a phone for a person who signs up through the app. It makes no data itself.
-  After the test it finds the
-  auth user by the email (it reads every page of the admin user list). When a customer row is
+  After the test it finds the auth user by the email (it reads every page of the admin user
+  list). When a customer row is
   linked to that user, it first deletes the trainer's `customer_registered` notification for
   that customer (`data->>'customer_id'`). The trigger writes it only when push is set up locally
   and the trainer has a device, and it does not cascade. Then it deletes the row's credit

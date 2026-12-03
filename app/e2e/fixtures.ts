@@ -258,12 +258,13 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   registrant: async ({ admin }, use) => {
     const tag = randomUUID().slice(0, 8);
     const email = `e2e-${tag}@test.local`;
+    const firstName = 'E2E';
     await use({
       email,
       password: `e2e-${randomUUID()}`,
-      firstName: 'E2E',
+      firstName,
       surname: tag,
-      name: `E2E ${tag}`,
+      name: `${firstName} ${tag}`,
       phone: `040 ${randomInt(100_000, 1_000_000)}`,
     });
 

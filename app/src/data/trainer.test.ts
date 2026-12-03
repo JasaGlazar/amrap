@@ -140,6 +140,50 @@ describe('customers', () => {
     expect(db.tables.customers.find((row) => row.id === 'c-a')?.name).toBe('Cene');
   });
 
+  describe('the fake client copies the customers_sync_name trigger', () => {
+    const insert = (values: Record<string, unknown>) =>
+      fakeSupabase.from('customers').insert(values).select('id').single();
+
+    it('collapses blanks in the parts and joins them with one space', async () => {
+      const { data } = await insert({ first_name: ' Ana \t Marija ', surname: ' Novak ' });
+      expect(db.tables.customers.find((row) => row.id === data.id)).toMatchObject({
+        first_name: 'Ana Marija',
+        surname: 'Novak',
+        name: 'Ana Marija Novak',
+      });
+    });
+
+    it('splits a name written alone at the last space', async () => {
+      const { data } = await insert({ name: ' Ana   Marija  Novak ' });
+      expect(db.tables.customers.find((row) => row.id === data.id)).toMatchObject({
+        first_name: 'Ana Marija',
+        surname: 'Novak',
+        name: 'Ana Marija Novak',
+      });
+    });
+
+    it.each([
+      ['a blank first name', { first_name: ' \t ', surname: 'Novak' }],
+      ['neither parts nor a name', { phone: null }],
+    ])('refuses an insert with %s and stores nothing', async (_case, values) => {
+      const before = db.tables.customers.length;
+      const { error } = await insert(values);
+      expect(error?.message).toMatch(/^AMRAP_INVALID_ARGUMENT/);
+      expect(db.tables.customers).toHaveLength(before);
+    });
+
+    it('refuses an update to a blank first name and keeps the row', async () => {
+      const row = db.tables.customers.find((candidate) => candidate.id === 'c-a');
+      const kept = { ...row };
+      const { error } = await fakeSupabase
+        .from('customers')
+        .update({ first_name: '  ' })
+        .eq('id', 'c-a');
+      expect(error?.message).toMatch(/^AMRAP_INVALID_ARGUMENT/);
+      expect(db.tables.customers.find((candidate) => candidate.id === 'c-a')).toEqual(kept);
+    });
+  });
+
   it('returns the invite token from create_invite', async () => {
     const result = await createInvite(client, 'c-b');
     expect(result).toEqual({

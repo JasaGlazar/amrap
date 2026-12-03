@@ -182,7 +182,8 @@ vi.mock('./lib/supabase', async () => ({
   `insert` (with `.select().single()`), `update` and `delete` with filters change `db.tables`
   (inserts get an id and the column defaults the app relies on). A write to `customers` also
   does what the trigger `customers_sync_name` does: written parts rebuild `name`, and a written
-  `name` is split at the last space.
+  `name` is split at the last space. Parts get the same collapse-and-trim of spaces, tabs, CR and LF
+  as the SQL, and a blank first name returns `AMRAP_INVALID_ARGUMENT` with nothing stored.
 - `fakeSupabase.rpc` simulates `book` (inserts a booked appointment and counts it in
   `slot_occupancy` when it has a template), `cancel` (marks it `cancelled`, or
   `cancelled_by_trainer` with a `refund` row when the trainer cancels a charged one, and

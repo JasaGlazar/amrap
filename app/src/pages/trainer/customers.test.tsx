@@ -913,6 +913,30 @@ describe('customer detail', () => {
     });
   });
 
+  it('saves a row with a 79-character first name and no surname with no change, sending the stored parts', async () => {
+    const legacy = makeCustomer({ id: 'c-same', name: 'A'.repeat(79), auth_user_id: null });
+    db.tables.customers.push(legacy);
+    const sent: Record<string, unknown>[] = [];
+    const original = fakeSupabase.from.getMockImplementation();
+    if (original === undefined) throw new Error('the fake client has no from implementation');
+    fakeSupabase.from.mockImplementation((table: string) => {
+      const query = original(table);
+      const { update } = query;
+      query.update = (values: Parameters<typeof update>[0]) => {
+        sent.push(values as unknown as Record<string, unknown>);
+        return update(values);
+      };
+      return query;
+    });
+    const { section, form } = await openEditForm(legacy.id);
+    await userEvent.click(within(form).getByRole('button', { name: t.customerDetail.save }));
+    expect(await within(section).findByRole('status')).toHaveTextContent(t.customerDetail.saved);
+    expect(within(section).queryByRole('alert')).not.toBeInTheDocument();
+    expect(sent).toEqual([
+      expect.objectContaining({ first_name: legacy.first_name, surname: legacy.surname }),
+    ]);
+  });
+
   it('refuses an empty first name and saves nothing', async () => {
     const { form } = await openEditForm(cvet.id);
     await userEvent.clear(within(form).getByLabelText(t.customers.firstName));

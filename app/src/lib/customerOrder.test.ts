@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { compareCustomers } from './customerOrder';
 
-type Person = { firstName: string; surname: string };
+type Person = { id: string; firstName: string; surname: string };
 
-const person = (firstName: string, surname: string): Person => ({ firstName, surname });
+let counter = 0;
+const person = (firstName: string, surname: string): Person => ({
+  id: `p-${String((counter += 1)).padStart(4, '0')}`,
+  firstName,
+  surname,
+});
 const label = (p: Person) => `${p.firstName} ${p.surname}`.trim();
 
 function sorted(people: Person[]): string[] {
@@ -36,6 +41,14 @@ describe('compareCustomers', () => {
     const dora = person('Dora', '');
     const novak = person('Ana', 'Novak');
     expect(sorted([novak, dora, cerar])).toEqual([cerar, dora, novak].map(label));
+  });
+
+  it('orders two people with the same name by id, whatever the input order', () => {
+    const first = person('Ana', 'Novak');
+    const second = person('Ana', 'Novak');
+    const ids = (people: Person[]) => [...people].sort(compareCustomers).map((p) => p.id);
+    expect(ids([second, first])).toEqual([first.id, second.id]);
+    expect(ids([first, second])).toEqual([first.id, second.id]);
   });
 
   it('compares the surname before the first name', () => {

@@ -90,6 +90,15 @@ test('the trainer adds a customer with a first name and a surname, edits the sur
     expect(created.data).toMatchObject({ first_name: 'E2E', surname, name: shown });
     createdId = created.data?.id ?? null;
 
+    await page.goto('/t/stranke');
+    await page.getByLabel(sl.customers.search).fill(surname);
+    const link = page
+      .getByRole('region', { name: sl.customers.listTitle })
+      .getByRole('link', { name: shown });
+    await expect(link).toBeVisible();
+    await link.click();
+    await expect(page.getByRole('heading', { name: shown })).toBeVisible();
+
     await page.getByRole('button', { name: sl.customerDetail.editDetails }).click();
     const edit = page.getByRole('form', { name: sl.customerDetail.editDetails });
     await edit.getByLabel(sl.customers.surname).clear();

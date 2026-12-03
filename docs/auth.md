@@ -116,8 +116,8 @@ page reads the code from the `koda` query parameter.
    `register.accountExists` with a link to `/login` and calls nothing more; no data of the
    existing account is shown. Other errors show their `authErrors` copy.
 6. `registerCustomer` (`register_customer` with `p_first_name`, `p_surname` and `p_phone`, all
-   trimmed, and the code). A
-   refusal shows its `errors.AMRAP_*` copy and the user stays on the page. A wrong or replaced
+   trimmed, and the code). A refusal shows its `errors.AMRAP_*` copy and the user stays on the
+   page. A wrong or replaced
    code gives `AMRAP_REGISTRATION_CLOSED`, which also says to scan the code in the gym. If the
    account was just created, the page now shows the short form, so a retry needs no new
    sign-up.

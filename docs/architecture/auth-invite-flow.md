@@ -42,7 +42,7 @@ sequenceDiagram
         T->>Auth: delete the customer's auth user (dashboard)
         Auth->>DB: on delete set null clears customers.auth_user_id
     end
-    T->>App: Stranke: Nova stranka (name, phone, email, optional starting balance)
+    T->>App: Stranke: Nova stranka (first name, surname, phone, email, optional starting balance)
     App->>DB: insert customers row (trainer RLS)
     opt starting balance not 0
         App->>DB: top_up (positive) or adjust (negative), with the starting note
@@ -81,11 +81,11 @@ sequenceDiagram
 
 A person scans the QR code in the gym. The link holds the gym code
 (`/registracija?koda=<gym code>`). The person signs up with email and password (no
-confirmation email), and the app calls `register_customer(name, phone, code)`
-([rpcs.md](../rpcs.md#register_customer)). The database also has
-`register_customer(first_name, surname, phone, code)` with the same checks; the three-argument
-form is deprecated and goes once the app uses the new form (ADR 0024). The function checks, in
-this order: a signed-in user, the caller not linked yet, the gym code, then name and phone. It
+confirmation email), and the app calls `register_customer(first_name, surname, phone, code)`
+([rpcs.md](../rpcs.md#register_customer)). The database also has the old
+`register_customer(name, phone, code)` with the same checks; it is deprecated, only cached old
+apps call it, and it goes once none is left (ADR 0024). The function checks, in this order: a
+signed-in user, the caller not linked yet, the gym code, then first name, surname and phone. It
 then creates the
 customer record linked to the caller. Registration only ever creates the role `customer`. A
 trigger then sends the trainer a push (`customer_registered`, best effort,
@@ -99,7 +99,7 @@ was refused, the auth user exists but has no record, as in the invite flow.
 To finish, the person scans the QR code again. The not-linked page says to do this and links
 to `/registracija`. That link has no code, so the page there also says to scan the QR code
 and offers a sign-out link. With the code in the link and a session, the page shows a short
-form with name and phone only. It calls `register_customer` without `signUp`. If the refusal
+form with first name, surname and phone only. It calls `register_customer` without `signUp`. If the refusal
 came right after a fresh sign-up, the page already shows the short form, so a retry needs no
 new sign-up.
 
@@ -124,19 +124,19 @@ sequenceDiagram
     App->>Auth: sign up (email, password)
     Auth-->>App: session (no email confirmation)
     Note over App,Auth: user_already_exists: sign in with the same email and password instead
-    App->>DB: register_customer(name, phone, code)
-    Note over App,DB: this three-argument form is deprecated, register_customer(first_name, surname, phone, code) has the same checks
+    App->>DB: register_customer(first_name, surname, phone, code)
+    Note over App,DB: the old three-argument form register_customer(name, phone, code) is deprecated and has the same checks
     alt no signed-in user
         DB-->>App: AMRAP_FORBIDDEN
     else caller already linked (also a second call or a second tab)
         DB-->>App: AMRAP_ALREADY_LINKED
     else code null, missing or not equal to the stored code
         DB-->>App: AMRAP_REGISTRATION_CLOSED
-        App-->>P: scan the QR code in the gym or ask the trainer, short form (name and phone)
-    else name not 2 to 80 (first name or surname not 1 to 40) or phone not 6 to 30 characters (trimmed)
+        App-->>P: scan the QR code in the gym or ask the trainer, short form (first name, surname and phone)
+    else first name or surname not 1 to 40 (old form: name not 2 to 80) or phone not 6 to 30 characters (trimmed)
         DB-->>App: AMRAP_INVALID_ARGUMENT
     else all checks pass
-        DB->>DB: insert customers row (role customer, trimmed name and phone, auth email, auth_user_id, registered_at)
+        DB->>DB: insert customers row (role customer, trimmed first name, surname and phone, auth email, auth_user_id, registered_at)
         DB->>DB: trigger customers_sync_name fills first_name and surname (or name)
         DB->>DB: trigger notify_customer_registered, trainer push after commit (best effort)
         DB-->>App: customer id
@@ -146,8 +146,8 @@ sequenceDiagram
     opt finish later: signed in, no record
         App-->>P: not-linked page: scan the QR code again, link to /registracija (no code)
         P->>App: scan QR again, open link with the code
-        App-->>P: short form (name and phone only)
-        App->>DB: register_customer(name, phone, code), no sign-up
+        App-->>P: short form (first name, surname and phone only)
+        App->>DB: register_customer(first_name, surname, phone, code), no sign-up
         DB-->>App: same checks and answers as above
     end
 ```

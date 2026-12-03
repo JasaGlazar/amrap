@@ -142,7 +142,7 @@ describe('searchCustomers', () => {
     expect(names(searchCustomers(people, '', 'vsi'))).toEqual(expected);
   });
 
-  it('sorts by name in Slovenian order', () => {
+  it('sorts one-word names by that word in Slovenian order', () => {
     const sorted = [...list].sort((a, b) => a.name.localeCompare(b.name, 'sl'));
     expect(names(searchCustomers(list, '', 'vsi'))).toEqual(names(sorted));
     expect(names(searchCustomers(list, '', 'vsi')).slice(2, 4)).toEqual(['Cvetka', 'Čeh']);

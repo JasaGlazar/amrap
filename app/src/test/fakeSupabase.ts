@@ -174,19 +174,35 @@ function rowsOf(table: string): Row[] | Result {
   throw new Error(`fakeSupabase: unexpected table ${table}`);
 }
 
+const BLANKS = /[ \t\r\n]+/g;
+
+function collapseBlanks(value: unknown): string {
+  return typeof value === 'string' ? value.replace(BLANKS, ' ').replace(/^ | $/g, '') : '';
+}
+
+class TriggerError extends Error {}
+
 // The trigger customers_sync_name: the parts build name, or name is split into the parts.
-function syncCustomerName(row: Row, written: Row) {
-  if ('first_name' in written || 'surname' in written) {
-    const firstName = String(row.first_name ?? '').trim();
-    const surname = String(row.surname ?? '').trim();
-    Object.assign(row, {
-      first_name: firstName,
-      surname,
-      name: surname === '' ? firstName : `${firstName} ${surname}`,
-    });
-  } else if ('name' in written) {
-    Object.assign(row, splitName(String(row.name)));
+function syncedCustomer(draft: Row, old: Row | null): Row {
+  const partsGiven =
+    old === null
+      ? collapseBlanks(draft.first_name) !== ''
+      : draft.first_name !== old.first_name || draft.surname !== old.surname;
+  const nameGiven = old === null || draft.name !== old.name;
+  let parts: { first_name: string; surname: string };
+  if (partsGiven) {
+    parts = {
+      first_name: collapseBlanks(draft.first_name),
+      surname: collapseBlanks(draft.surname),
+    };
+  } else if (nameGiven) {
+    parts = splitName(collapseBlanks(draft.name));
+  } else {
+    return draft;
   }
+  if (parts.first_name === '') throw new TriggerError('AMRAP_INVALID_ARGUMENT: x');
+  const name = parts.surname === '' ? parts.first_name : `${parts.first_name} ${parts.surname}`;
+  return { ...draft, ...parts, name };
 }
 
 const insertDefaults: Record<string, Row> = {
@@ -264,18 +280,13 @@ function makeQuery(table: string): Query {
         ...insertDefaults[table],
         ...values,
       }));
-      if (table === 'customers') {
-        for (const row of written) {
-          const hasParts = String(row.first_name ?? '').trim() !== '';
-          syncCustomerName(row, hasParts ? { first_name: true } : { name: true });
-        }
-      }
+      if (table === 'customers') written = written.map((row) => syncedCustomer(row, null));
       target.push(...written);
     } else if (write.kind === 'update') {
       written = matches();
       for (const row of written) {
-        Object.assign(row, write.values);
-        if (table === 'customers') syncCustomerName(row, write.values);
+        const draft = { ...row, ...write.values };
+        Object.assign(row, table === 'customers' ? syncedCustomer(draft, row) : draft);
       }
     } else {
       written = matches();
@@ -287,7 +298,12 @@ function makeQuery(table: string): Query {
   function rows(): Result {
     if (write !== null) {
       if (table in db.writeErrors) return { data: null, error: db.writeErrors[table] };
-      return { data: applyWrite(), error: null };
+      try {
+        return { data: applyWrite(), error: null };
+      } catch (error) {
+        if (error instanceof TriggerError) return { data: null, error: { message: error.message } };
+        throw error;
+      }
     }
     const source = rowsOf(table);
     if (!Array.isArray(source)) return source;
@@ -334,6 +350,7 @@ function makeQuery(table: string): Query {
     single: async () => {
       await db.held[table];
       const result = rows();
+      if (result.error) return { data: null, error: result.error };
       const first = Array.isArray(result.data) ? result.data[0] : result.data;
       return first === undefined || first === null
         ? { data: null, error: { message: 'fakeSupabase: no row for single()' } }
@@ -508,9 +525,7 @@ function fakeRegisterCustomer(args: Row): Result {
   if (invalid) return { data: null, error: { message: 'AMRAP_INVALID_ARGUMENT: x' } };
   db.customer = makeCustomer({
     id: `customers-${nextId++}`,
-    name: `${firstName} ${surname}`,
-    first_name: firstName,
-    surname,
+    ...syncedCustomer({ first_name: firstName, surname }, null),
     phone,
     auth_user_id: db.session.user.id,
     registered_at: new Date().toISOString(),
